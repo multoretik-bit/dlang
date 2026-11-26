@@ -1,0 +1,630 @@
+## a1-alphabet | Алфавит и звуки | 26 букв, названия букв и главные правила чтения
+В английском **26 букв**: 5 гласных (A, E, I, O, U) и 21 согласная. Название буквы и её звук в слове часто не совпадают.
+
+| Буква | Название | Буква | Название |
+| --- | --- | --- | --- |
+| A | эй | I | ай |
+| E | и | O | оу |
+| G | джи | J | джей |
+| H | эйч | W | дабл-ю |
+| R | ар | Y | уай |
+
+- **sh** читается «ш»: she, shop. **ch** читается «ч»: chair. **th** бывает глухим (think) и звонким (this).
+- **ph** читается «ф»: phone. **ee** и **ea** обычно дают долгое «и»: see, tea.
+- Немая **e** в конце делает гласную «алфавитной»: nam**e**, tim**e**, hom**e**.
+- **kn** в начале слова читается «н»: know, knife.
+
+Чтобы назвать слово по буквам, спрашивают: **How do you spell it?**
+---
+? Сколько букв в английском алфавите? | 26 | 24 | 28 | 33
+? Какие буквы гласные? | A, E, I, O, U | A, B, C, D, E | A, E, I, O, Y, W | E, I, O, R
+? Как называется буква G? | джи | джей | ги | же
+? Как называется буква J? | джей | джи | йот | жи
+? Как называется буква H? | эйч | ха | аш | хэ
+? Как называется буква W? | дабл-ю | ви | ве | уай
+? Как называется буква Y? | уай | игрек | ю | ай
+? Как называется буква R? | ар | эр | ра | ре
+? Как читается сочетание sh? | ш | с | щ | ч
+? Как читается сочетание ch в слове chair? | ч | ш | х | к
+? Как читается ph в слове phone? | ф | п | пх | х
+? В каком слове буква e в конце не читается? | name | pen | red | ten
+? Какое слово начинается со звука «н»? | know | king | kid | key
+? В каком слове есть долгий звук «и»? | see | set | sit | sun
+? Какой вопрос задают, чтобы узнать написание слова? | How do you spell it? | What is it? | How are you? | Where is it?
+? Как называется буква E? | и | е | э | ай
+? Как называется буква I? | ай | и | е | уай
++ Как это пишется? | How do you spell it | are does
+
+## a1-numbers | Числа, дни недели и месяцы | счёт от 0 до 100, дни и месяцы с большой буквы
+**Числа 1–12:** one, two, three, four, five, six, seven, eight, nine, ten, eleven, twelve.
+
+- **13–19** заканчиваются на **-teen**: thirteen, fourteen, fifteen… Ударение на -teen.
+- **Десятки** заканчиваются на **-ty**: twenty, thirty, forty, fifty… Обрати внимание: **forty** без u.
+- Составные числа пишутся через дефис: **twenty-one**, **sixty-five**. 100 это **a hundred**.
+
+**Дни недели:** Monday, Tuesday, Wednesday, Thursday, Friday, Saturday, Sunday.
+
+**Месяцы:** January, February, March, April, May, June, July, August, September, October, November, December.
+
+Дни и месяцы всегда пишутся **с большой буквы**. С днями предлог **on** (on Monday), с месяцами **in** (in May).
+---
+? Как будет 12? | twelve | twenty | two | eleven
+? Как будет 13? | thirteen | thirty | three | threeteen
+? Как будет 30? | thirty | thirteen | three | threety
+? Как будет 15? | fifteen | fifty | fiveteen | five
+? Как будет 50? | fifty | fifteen | fivety | five
+? Как правильно написать 40? | forty | fourty | fourteen | fourtey
+? Как будет 21? | twenty-one | twelve-one | two-one | twenty and one
+? Как будет 100? | a hundred | a thousand | ten | hundredty
+? Какой день идёт после Monday? | Tuesday | Thursday | Wednesday | Sunday
+? Какой день идёт перед Friday? | Thursday | Tuesday | Saturday | Wednesday
+? Какой месяц идёт после March? | April | May | February | June
+? Какой месяц последний в году? | December | November | January | October
+? Выбери правильное написание | on Monday | on monday | in Monday | at monday
+? Какой предлог нужен: ___ May | in | on | at | to
+? Какой предлог нужен: ___ Sunday | on | in | at | by
+= Напиши словом: 8 | eight
+= Напиши словом: 11 | eleven
+= Напиши словом: 20 | twenty
+= Напиши словом: 3 | three
+= Напиши день недели: среда | Wednesday
+= Напиши месяц: август | August
++ Мой день рождения в мае | My birthday is in May | on at
+
+## a1-pronouns | Местоимения: I, you, he и my, your, his | кто делает действие и чей предмет
+**Личные местоимения** стоят перед глаголом и отвечают на вопрос «кто?».
+
+| Кто | Чей | Пример |
+| --- | --- | --- |
+| I | my | I love **my** dog. |
+| you | your | You like **your** job. |
+| he | his | He is with **his** friend. |
+| she | her | She has **her** book. |
+| it | its | The cat eats **its** food. |
+| we | our | We clean **our** house. |
+| they | their | They visit **their** parents. |
+
+- **I** всегда пишется с большой буквы.
+- **it** говорят про предметы и животных, **he** и **she** только про людей.
+- **you** это и «ты», и «вы».
+- Не путай **its** (его, её про предмет) и **it's** (это сокращение от it is).
+---
+? ___ am a student. | I | He | We | They
+? This is Anna. ___ is my sister. | She | He | It | They
+? This is Tom. ___ is my brother. | He | She | It | We
+? I have a dog. ___ is very small. | It | He | She | They
+? Anna and I are friends. ___ are from Russia. | We | They | She | I
+? Tom and Bob are here. ___ are tired. | They | We | He | It
+? I love ___ family. | my | I | me | mine
+? She is with ___ mother. | her | she | his | hers
+? He likes ___ job. | his | he | her | him
+? We live in ___ house. | our | we | us | their
+? They visit ___ parents. | their | they | them | our
+? Is this ___ phone? Yes, it is mine. | your | you | my | yours
+? The cat is eating ___ food. | its | it's | it | his
+? Что значит it's? | it is | его | their | this
+? Выбери правильное предложение | Tom and I are friends. | Tom and i are friends. | Tom and me is friends. | I and Tom is friends.
+= ___ name is Anna. (её) | Her
+= ___ name is Tom. (его) | His
+= ___ are my friends. (они) | They
+= This is ___ car. (наша) | our
++ Это моя сестра | This is my sister | me she
++ Они любят своих родителей | They love their parents | they them
+
+## a1-tobe | Глагол to be: am, is, are | быть, являться, находиться
+Глагол **to be** нужен там, где в русском глагола нет: «Я студент» это **I am a student**.
+
+| Кто | Форма | Сокращение |
+| --- | --- | --- |
+| I | am | I'm |
+| he, she, it | is | he's, she's, it's |
+| you, we, they | are | you're, we're, they're |
+
+- **Отрицание:** добавь **not**. I am not, he is not (isn't), they are not (aren't).
+- **Вопрос:** поставь форму be вперёд. **Are** you ready? **Is** she at home?
+- **Короткий ответ:** Yes, I am. No, he isn't. Yes, they are.
+
+Главная ошибка: пропускать be. Правильно **She is happy**, а не She happy.
+---
+? I ___ a teacher. | am | is | are | be
+? She ___ my friend. | is | am | are | be
+? They ___ at home. | are | is | am | be
+? We ___ from Russia. | are | is | am | be
+? It ___ cold today. | is | are | am | be
+? You ___ very kind. | are | is | am | be
+? Tom and Anna ___ students. | are | is | am | be
+? My brother ___ a doctor. | is | are | am | be
+? ___ you ready? | Are | Is | Am | Do
+? ___ she at work? | Is | Are | Am | Does
+? Are you tired? Yes, I ___. | am | is | are | do
+? Is he a doctor? No, he ___. | isn't | aren't | not | doesn't
+? Выбери правильное предложение | She is happy. | She happy. | She are happy. | She am happy.
+? Выбери отрицание | They are not here. | They not are here. | They no are here. | They don't are here.
+? Что значит I'm? | I am | I is | I have | I do
+= He ___ not at home. | is
+= ___ they your friends? | Are
+= I ___ not hungry. | am
+= We ___ late. | are
++ Она не дома | She is not at home | are do
++ Ты готов? | Are you ready | is do
++ Мои друзья из Испании | My friends are from Spain | is am
+
+## a1-articles | Артикли a, an, the | один из многих или тот самый
+- **a** ставят перед одним предметом, о котором говорят впервые: I have **a** dog.
+- **an** это то же самое, но перед гласным звуком: **an** apple, **an** hour.
+- **the** про конкретный, уже известный предмет: I have a dog. **The** dog is small.
+- **the** про единственное в своём роде: **the** sun, **the** moon.
+
+**Без артикля:**
+
+- множественное число и неисчисляемое в общем смысле: I like **cats**. I drink **water**.
+- имена, города, страны, языки: Anna, London, Russia, English.
+- перед my, your, this, that: **my** car, а не a my car.
+
+Профессия в единственном числе всегда с артиклем: She is **a** doctor.
+---
+? I have ___ cat. | a | an | the | (без артикля)
+? She eats ___ apple every day. | an | a | the | (без артикля)
+? He is ___ engineer. | an | a | the | (без артикля)
+? My mother is ___ doctor. | a | an | the | (без артикля)
+? I see a dog. ___ dog is big. | The | A | An | (без артикля)
+? ___ sun is hot. | The | A | An | (без артикля)
+? I live in ___ London. | (без артикля) | a | the | an
+? She speaks ___ English. | (без артикля) | a | the | an
+? I like ___ cats. | (без артикля) | a | an | the one
+? This is ___ my car. | (без артикля) | a | the | an
+? It takes ___ hour. | an | a | the | (без артикля)
+? He has ___ umbrella. | an | a | the | (без артикля)
+? I need ___ pen. | a | an | two | (без артикля)
+? Open ___ door, please. | the | a | an | (без артикля)
+? Выбери правильное предложение | She is a teacher. | She is teacher. | She is an teacher. | She a teacher.
+= I have ___ idea. (a/an) | an
+= This is ___ book. (a/an) | a
+= ___ moon is beautiful. | The
+= He is ___ student. (a/an) | a
++ У меня есть собака | I have a dog | an the
++ Он инженер | He is an engineer | a the
+
+## a1-plural | Множественное число | как сказать о нескольких предметах
+Обычно добавляют **-s**: cat → cat**s**, book → book**s**.
+
+| Правило | Пример |
+| --- | --- |
+| после s, x, ch, sh добавляют -es | bus → buses, box → boxes, watch → watches |
+| согласная + y меняется на -ies | city → cities, baby → babies |
+| гласная + y: просто -s | boy → boys, day → days |
+| f, fe меняются на -ves | knife → knives, wife → wives |
+
+**Исключения, которые надо запомнить:** man → men, woman → women, child → children, person → people, tooth → teeth, foot → feet, mouse → mice.
+
+Некоторые слова не имеют множественного числа: **money, water, information, advice**. Нельзя сказать moneys или informations.
+
+Со словами во множественном числе артикль **a** не ставят: a cat, но cats.
+---
+? Множественное число: book | books | bookes | bookies | book
+? Множественное число: box | boxes | boxs | boxies | boxen
+? Множественное число: city | cities | citys | cityes | citis
+? Множественное число: boy | boys | boies | boyes | boyz
+? Множественное число: man | men | mans | manes | mens
+? Множественное число: woman | women | womans | womens | womanes
+? Множественное число: child | children | childs | childes | childrens
+? Множественное число: person | people | persones | peoples | personen
+? Множественное число: tooth | teeth | tooths | toothes | teeths
+? Множественное число: foot | feet | foots | footes | feets
+? Множественное число: watch | watches | watchs | watchies | watch
+? Множественное число: knife | knives | knifes | knifs | knivs
+? Множественное число: baby | babies | babys | babyes | babis
+? Выбери правильное предложение | I have two cats. | I have two cat. | I have a two cats. | I have two a cats.
+? Выбери правильное | I need some information. | I need some informations. | I need an informations. | I need two information.
+= Множественное число: bus | buses
+= Множественное число: day | days
+= Множественное число: mouse | mice
+= Множественное число: wife | wives
++ У меня трое детей | I have three children | childs child
+
+## a1-demonstratives | This, that, these, those | этот, тот, эти, те
+| | Рядом | Далеко |
+| --- | --- | --- |
+| Один предмет | **this** | **that** |
+| Несколько | **these** | **those** |
+
+- **This** is my phone. Это мой телефон (он у меня в руке).
+- **That** is my car. Вон то моя машина (она далеко).
+- **These** are my keys. Это мои ключи.
+- **Those** are my friends. Вон те мои друзья.
+
+С **this** и **that** глагол **is**, с **these** и **those** глагол **are**.
+
+Вопросы: **What is this?** Что это? **Who is that?** Кто это там? В ответе обычно **It is…** или **They are…**
+
+По телефону говорят **This is Anna**, а не I am Anna.
+---
+? ___ is my phone. (в руке) | This | These | Those | They
+? ___ are my keys. (в руке) | These | This | That | It
+? Look! ___ is my house over there. | That | This | These | Those
+? ___ are my friends over there. | Those | That | This | It
+? This ___ my book. | is | are | am | be
+? These ___ my books. | are | is | am | be
+? Those ___ nice shoes. | are | is | am | be
+? That ___ a good idea. | is | are | am | be
+? What is this? ___ a pen. | It is | They are | This are | These is
+? What are these? ___ apples. | They are | It is | This is | That is
+? Выбери правильное | These books are new. | This books are new. | These book is new. | That books are new.
+? Выбери правильное | That man is my boss. | Those man is my boss. | These man is my boss. | That men is my boss.
+? По телефону: «Это Анна» | This is Anna. | I am Anna. | That are Anna. | It Anna.
+? Вопрос «Кто это там?» | Who is that? | Who are this? | What that? | Who that is?
+= ___ are my parents. (далеко) | Those
+= ___ is my bag. (рядом) | This
+= ___ shoes are nice. (рядом, много) | These
+= ___ car is expensive. (далеко, одна) | That
++ Это мои ключи | These are my keys | this is
++ Тот дом очень большой | That house is very big | those are
+
+## a1-thereis | There is и there are | где-то что-то есть
+Конструкция говорит, что предмет **существует или находится** где-то.
+
+- **There is** + один предмет: There is a book on the table.
+- **There are** + несколько: There are two books on the table.
+- **Отрицание:** There **isn't** a bank here. There **aren't** any shops.
+- **Вопрос:** **Is there** a bank near here? **Are there** any chairs?
+- **Короткий ответ:** Yes, there is. No, there aren't.
+
+В вопросах и отрицаниях во множественном числе обычно стоит **any**, в утверждениях **some**: There are **some** apples. Are there **any** apples?
+
+Перевод начинай с конца: There is a cat in the room это «В комнате есть кошка».
+
+Не путай с **it is**: There is a park. **It is** big.
+---
+? ___ a book on the table. | There is | There are | It is | They are
+? ___ two chairs in the room. | There are | There is | It is | They is
+? ___ a bank near here? | Is there | Are there | There is | Is it
+? ___ any shops here? | Are there | Is there | There are | Are they
+? There ___ a cat in the garden. | is | are | am | be
+? There ___ many people here. | are | is | am | be
+? There ___ a problem. | is | are | am | be
+? There ___ any milk. | isn't | aren't | not | don't
+? There ___ any students. | aren't | isn't | not | doesn't
+? Is there a park? Yes, ___. | there is | it is | there are | is there
+? Are there any shops? No, ___. | there aren't | there isn't | they aren't | it isn't
+? There are ___ apples on the table. | some | any | a | an
+? Are there ___ chairs? | any | some | a | an
+? Выбери правильное | There is a park. It is big. | There is a park. There is big. | It is a park. There is big. | There are a park. It is big.
+? Как перевести: There is a cat in the room. | В комнате есть кошка. | Кошка там. | Это кошка в комнате. | Там комната кошки.
+= There ___ three windows. | are
+= ___ there a hotel near here? | Is
+= There ___ a dog in the car. | is
++ В комнате два стула | There are two chairs in the room | is a
++ Здесь рядом есть банк? | Is there a bank near here | are any
+
+## a1-have | Have и have got | у меня есть
+Чтобы сказать «у меня есть», используют **have** или **have got**. Значение одинаковое.
+
+| Кто | have | have got |
+| --- | --- | --- |
+| I, you, we, they | have | have got |
+| he, she, it | **has** | **has got** |
+
+- I **have** a car. She **has** a dog. We **have got** two cats.
+- **Отрицание:** I **don't have** a car. He **doesn't have** time. Или: I **haven't got** a car.
+- **Вопрос:** **Do** you **have** a pen? **Does** she **have** a car? Или: **Have** you **got** a pen?
+- **Короткий ответ:** Yes, I do. No, she doesn't.
+
+После **does** и **doesn't** всегда стоит **have**, а не has: She doesn't **have** a car.
+
+**Have** также входит в выражения: have breakfast, have a shower, have a good time.
+---
+? I ___ a new phone. | have | has | am | is
+? She ___ two brothers. | has | have | is | are
+? They ___ a big house. | have | has | is | are
+? He ___ got a car. | has | have | is | does
+? We ___ got a dog. | have | has | are | do
+? My sister ___ a cat. | has | have | is | are
+? I ___ have a car. | don't | doesn't | not | am not
+? He ___ have time. | doesn't | don't | isn't | hasn't
+? ___ you have a pen? | Do | Does | Are | Have
+? ___ she have a car? | Does | Do | Is | Has
+? She doesn't ___ a car. | have | has | got | having
+? Do you have a dog? Yes, I ___. | do | have | am | does
+? Does he have a job? No, he ___. | doesn't | don't | hasn't | isn't
+? Выбери правильное | He has a sister. | He have a sister. | He is a sister. | He has got sister.
+? I ___ breakfast at 8. | have | has | am | do
+= She ___ a headache. | has
+= We ___ two children. | have
+= He doesn't ___ a car. | have
+= ___ they have a garden? | Do
++ У неё нет машины | She does not have a car | has don't
++ У тебя есть ручка? | Do you have a pen | does has
+
+## a1-present-simple | Present Simple: утверждения | привычки, факты, расписание
+Present Simple говорит о том, что происходит **обычно, регулярно или всегда**.
+
+- I **work** every day. They **live** in Moscow. The sun **rises** in the east.
+
+С **he, she, it** к глаголу добавляют **-s**:
+
+| Правило | Пример |
+| --- | --- |
+| обычно -s | work → works, play → plays |
+| после s, sh, ch, x, o добавляют -es | watch → watches, go → goes, do → does |
+| согласная + y меняется на -ies | study → studies, try → tries |
+| особый случай | have → **has** |
+
+Слова-подсказки: **every day, usually, often, always, sometimes, never, on Mondays**.
+
+Самая частая ошибка: забыть -s. Правильно **She works**, а не She work.
+---
+? I ___ in a bank. | work | works | working | am work
+? She ___ in a bank. | works | work | working | is work
+? They ___ in Moscow. | live | lives | living | are live
+? He ___ football every Sunday. | plays | play | playing | is play
+? My mother ___ very well. | cooks | cook | cooking | is cook
+? We ___ English at school. | study | studies | studying | are study
+? Anna ___ English at school. | studies | study | studys | studing
+? He ___ TV in the evening. | watches | watch | watchs | watching
+? She ___ to work by bus. | goes | go | gos | going
+? My father ___ a lot of work. | has | have | haves | having
+? The sun ___ in the east. | rises | rise | rising | is rise
+? It ___ a lot in autumn. | rains | rain | raining | is rain
+? My friends ___ coffee. | like | likes | liking | is like
+? Выбери правильное предложение | He works every day. | He work every day. | He working every day. | He is work every day.
+? Какое слово подсказывает Present Simple? | usually | now | yesterday | tomorrow
+= She ___ (to like) music. | likes
+= He ___ (to do) his homework. | does
+= Tom ___ (to try) hard. | tries
+= We ___ (to play) tennis. | play
++ Она работает каждый день | She works every day | work is
++ Мой брат любит футбол | My brother likes football | like is
+
+## a1-present-simple-q | Present Simple: отрицания и вопросы | do, does, don't, doesn't
+Для отрицаний и вопросов нужен помощник **do** или **does**.
+
+| Кто | Отрицание | Вопрос |
+| --- | --- | --- |
+| I, you, we, they | I **don't** work | **Do** you work? |
+| he, she, it | She **doesn't** work | **Does** she work? |
+
+- После **does** и **doesn't** глагол идёт **без -s**: She doesn't **work**. Does he **like** it?
+- **Короткие ответы:** Yes, I do. No, I don't. Yes, she does. No, she doesn't.
+- **Вопрос с вопросительным словом:** слово + do/does + кто + глагол. **Where do** you live? **What does** he do?
+
+С глаголом **to be** помощник не нужен: **Are** you tired? а не Do you are tired?
+---
+? I ___ like fish. | don't | doesn't | not | am not
+? She ___ like fish. | doesn't | don't | isn't | not
+? They ___ live here. | don't | doesn't | aren't | not
+? He ___ work on Sundays. | doesn't | don't | isn't | not
+? ___ you speak English? | Do | Does | Are | Is
+? ___ she speak English? | Does | Do | Is | Are
+? ___ they live in London? | Do | Does | Are | Is
+? ___ your brother play football? | Does | Do | Is | Are
+? Does he ___ coffee? | like | likes | liking | liked
+? She doesn't ___ here. | work | works | working | worked
+? Do you like tea? Yes, I ___. | do | does | am | like
+? Does she work here? No, she ___. | doesn't | don't | isn't | not
+? Where ___ you live? | do | does | are | is
+? What ___ he do? | does | do | is | are
+? Выбери правильное | Are you tired? | Do you are tired? | Do you tired? | Does you tired?
+? Выбери правильное | He doesn't like coffee. | He doesn't likes coffee. | He don't like coffee. | He not like coffee.
+= We ___ not eat meat. | do
+= ___ it rain a lot here? | Does
+= She ___ not know him. | does
++ Я не понимаю | I do not understand | does am
++ Где ты живёшь? | Where do you live | does are
++ Он не работает по воскресеньям | He does not work on Sundays | do works
+
+## a1-questions | Вопросительные слова и наречия частоты | what, where, when и always, never
+| Слово | Значение | Пример |
+| --- | --- | --- |
+| What | что, какой | What is your name? |
+| Who | кто | Who is she? |
+| Where | где, куда | Where do you live? |
+| When | когда | When do you get up? |
+| Why | почему | Why are you late? |
+| How | как | How are you? |
+| How much / many | сколько | How much is it? |
+| How old | сколько лет | How old are you? |
+
+**How many** спрашивают про то, что можно сосчитать (books), **how much** про то, что нельзя (water, money).
+
+**Наречия частоты** по убыванию: always, usually, often, sometimes, rarely, never.
+
+- Они стоят **перед обычным глаголом**: I **always** get up at 7.
+- Но **после to be**: She is **always** late.
+- С **never** отрицание не нужно: I **never** eat meat, а не I don't never eat.
+---
+? ___ is your name? | What | Who | Where | When
+? ___ do you live? | Where | What | Who | How
+? ___ is she? She is my sister. | Who | What | Where | When
+? ___ do you get up? At 7. | When | Where | Who | What
+? ___ are you late? | Why | What | Who | How many
+? ___ are you? I'm fine. | How | What | Who | Where
+? ___ old are you? | How | What | When | Who
+? ___ books do you have? | How many | How much | How old | What
+? ___ is this bag? | How much | How many | How old | Who
+? Выбери правильное | I always get up at 7. | I get always up at 7. | Always I get up at 7. | I get up always at 7.
+? Выбери правильное | She is always late. | She always is late. | Always she is late. | She late is always.
+? Выбери правильное | I never eat meat. | I don't never eat meat. | I never don't eat meat. | Never I eat meat.
+? Какое слово значит «иногда»? | sometimes | always | never | usually
+? Какое слово значит «обычно»? | usually | rarely | never | sometimes
+? Какое слово значит «редко»? | rarely | often | always | usually
+= ___ do you work? In a bank. | Where
+= ___ much is it? | How
+= ___ is your birthday? In May. | When
++ Сколько тебе лет? | How old are you | is much
++ Я обычно завтракаю в восемь | I usually have breakfast at eight | am always
++ Она никогда не опаздывает | She is never late | always does
+
+## a1-can | Can и can't | умею, могу, можно
+**Can** показывает умение или возможность. Он не меняется: I can, he can, they can.
+
+- I **can** swim. She **can** speak English.
+- **Отрицание:** **can't** или cannot. I **can't** drive.
+- **Вопрос:** can ставят вперёд. **Can** you help me?
+- **Короткий ответ:** Yes, I can. No, I can't.
+
+**Три правила:**
+
+- после can глагол идёт **без to**: I can **swim**, а не I can to swim;
+- с he, she, it **-s не добавляют**: He **can** play, а не He cans play;
+- вопрос и отрицание строятся **без do**: Can you…? а не Do you can…?
+
+**Can** также используют для просьб и разрешения: Can I come in? Can you open the window?
+---
+? I ___ swim. | can | cans | am can | can to
+? She ___ speak English. | can | cans | is can | can to
+? He ___ drive. Он не умеет. | can't | doesn't can | not can | isn't can
+? ___ you help me? | Can | Do | Are | Does
+? I can ___ the guitar. | play | to play | plays | playing
+? She can ___ very fast. | run | runs | to run | running
+? Can you swim? Yes, I ___. | can | do | am | swim
+? Can he cook? No, he ___. | can't | doesn't | isn't | don't
+? Выбери правильное | He can play chess. | He cans play chess. | He can plays chess. | He can to play chess.
+? Выбери правильное | Can you speak English? | Do you can speak English? | Can you to speak English? | You can speak English do?
+? Выбери правильное | I can't come today. | I don't can come today. | I can't to come today. | I not can come today.
+? Просьба о разрешении | Can I come in? | Do I come in? | Am I come in? | Can I to come in?
+? They ___ come tomorrow. Они могут. | can | cans | are can | can to
+? We ___ see you. Мы тебя не видим. | can't | don't can | aren't | not can
+= I ___ not understand. | can
+= ___ she drive? | Can
+= He can ___ (to read) Spanish. | read
++ Ты можешь мне помочь? | Can you help me | do to
++ Я не умею плавать | I cannot swim | do to not
++ Она умеет говорить по-испански | She can speak Spanish | speaks to
+
+## a1-prepositions | Предлоги места и времени: in, on, at | где и когда
+**Время:**
+
+| Предлог | Когда | Примеры |
+| --- | --- | --- |
+| **at** | точное время | at 5 o'clock, at night, at the weekend |
+| **on** | день и дата | on Monday, on 5 May, on my birthday |
+| **in** | месяц, год, сезон, часть дня | in May, in 2025, in summer, in the morning |
+
+**Место:**
+
+| Предлог | Где | Примеры |
+| --- | --- | --- |
+| **in** | внутри | in the room, in the box, in London |
+| **on** | на поверхности | on the table, on the wall |
+| **at** | в точке, в месте | at home, at work, at school, at the station |
+
+Другие предлоги места: **under** (под), **next to** (рядом), **behind** (за), **between** (между), **in front of** (перед).
+
+Запомни: **at home**, **at work**, но **in bed**. Перед **home** после глагола движения предлога нет: I go **home**.
+---
+? I get up ___ 7 o'clock. | at | in | on | to
+? We meet ___ Monday. | on | in | at | to
+? My birthday is ___ May. | in | on | at | to
+? He was born ___ 2001. | in | on | at | to
+? It is hot ___ summer. | in | on | at | to
+? I work ___ the morning. | in | on | at | to
+? I sleep ___ night. | at | in | on | to
+? The book is ___ the table. | on | in | at | between
+? The keys are ___ my bag. | in | on | at | to
+? She is ___ home. | at | in | on | to
+? He is ___ work now. | at | in | on | to
+? I live ___ London. | in | on | at | to
+? The picture is ___ the wall. | on | in | at | to
+? The cat is ___ the table. Под столом. | under | on | in | at
+? Выбери правильное | I go home after work. | I go to home after work. | I go at home after work. | I go in home after work.
+? The bank is ___ the shop and the cafe. | between | under | on | in
+= See you ___ Friday. | on
+= The party is ___ 8 o'clock. | at
+= We go skiing ___ winter. | in
++ Я дома | I am at home | in on
++ Книга на столе | The book is on the table | in at
++ Мы встречаемся в понедельник в пять | We meet on Monday at five | in to
+
+## a1-present-continuous | Present Continuous | действие прямо сейчас
+Present Continuous показывает, что действие происходит **сейчас, в данный момент**.
+
+**Формула:** am / is / are + глагол с **-ing**.
+
+- I **am reading** a book. She **is working**. They **are playing** football.
+- **Отрицание:** I am **not** reading. He **isn't** working.
+- **Вопрос:** **Are** you listening? **What is** she doing?
+
+**Как добавить -ing:**
+
+| Правило | Пример |
+| --- | --- |
+| обычно просто -ing | read → reading, play → playing |
+| немая e убирается | write → writing, make → making |
+| короткий слог: согласная удваивается | run → running, sit → sitting, swim → swimming |
+
+Слова-подсказки: **now, right now, at the moment, look!, listen!**
+
+Сравни: I **work** every day (обычно). I **am working** now (сейчас).
+
+Глаголы чувств и знания в Continuous не ставят: I **know**, I **like**, I **want**, а не I am knowing.
+---
+? I ___ a book now. | am reading | read | reads | am read
+? She ___ TV at the moment. | is watching | watches | watch | is watch
+? They ___ football now. | are playing | play | plays | is playing
+? Look! It ___. | is raining | rains | rain | raining
+? We ___ dinner right now. | are having | have | has | are have
+? He ___ now. Он не работает. | isn't working | doesn't working | not working | don't work
+? ___ you listening to me? | Are | Do | Is | Does
+? What ___ she doing? | is | does | do | are
+? Форма с -ing: write | writing | writeing | writting | writng
+? Форма с -ing: run | running | runing | runeing | runn
+? Форма с -ing: swim | swimming | swiming | swimeing | swimmin
+? Форма с -ing: make | making | makeing | makking | makin
+? Выбери правильное | I know the answer. | I am knowing the answer. | I knowing the answer. | I am know the answer.
+? I ___ every day. Обычно. | work | am working | working | am work
+? Listen! Somebody ___. | is singing | sings | sing | singing
+? Какое слово подсказывает Present Continuous? | now | usually | every day | never
+= She ___ sleeping. | is
+= They ___ waiting for us. | are
+= Форма с -ing: sit | sitting
+= Форма с -ing: play | playing
++ Я сейчас читаю книгу | I am reading a book now | read reads
++ Что ты делаешь? | What are you doing | do is
++ Она не слушает | She is not listening | does listen
+
+## a1-past-simple | Past Simple: was, were и правильные глаголы | законченное действие в прошлом
+Past Simple говорит о том, что **произошло и закончилось** в прошлом.
+
+**To be в прошлом:**
+
+| Кто | Форма |
+| --- | --- |
+| I, he, she, it | **was** |
+| you, we, they | **were** |
+
+- I **was** at home. They **were** tired. **Were** you at work? No, I **wasn't**.
+
+**Правильные глаголы** получают **-ed**: work → work**ed**, play → play**ed**. Если глагол на e, добавляют -d: live → live**d**. Согласная + y: study → stud**ied**.
+
+**Отрицание и вопрос** строятся через **did**, и глагол возвращается в начальную форму:
+
+- I **didn't work** yesterday. **Did** you **watch** the film? Yes, I did.
+
+**Частые неправильные глаголы:** go → went, have → had, do → did, see → saw, eat → ate, come → came, buy → bought, make → made.
+
+Слова-подсказки: **yesterday, last week, in 2020, two days ago**.
+---
+? I ___ at home yesterday. | was | were | am | did
+? They ___ tired last night. | were | was | are | did
+? She ___ at work on Monday. | was | were | is | did
+? ___ you at school yesterday? | Were | Was | Did | Are
+? We ___ happy. | were | was | are | did
+? I ___ in a bank last year. | worked | work | working | was work
+? She ___ football yesterday. | played | play | plays | was play
+? He ___ English at school. | studied | studyed | studies | study
+? I ___ work yesterday. Не работал. | didn't | wasn't | don't | not
+? ___ you watch the film? | Did | Were | Do | Was
+? Did she ___ you? | call | called | calls | calling
+? Прошедшая форма: go | went | goed | gone | goes
+? Прошедшая форма: have | had | haved | has | having
+? Прошедшая форма: see | saw | seed | seen | sees
+? Прошедшая форма: buy | bought | buyed | buys | boughted
+? Выбери правильное | I didn't go to work. | I didn't went to work. | I not went to work. | I wasn't go to work.
+? Какое слово подсказывает Past Simple? | yesterday | now | tomorrow | usually
+= He ___ not at home. | was
+= We ___ (to live) in Paris in 2020. | lived
+= Прошедшая форма: eat | ate
+= Прошедшая форма: come | came
++ Вчера я был дома | I was at home yesterday | were am
++ Ты смотрел этот фильм? | Did you watch this film | watched were
++ Мы не работали в субботу | We did not work on Saturday | worked were

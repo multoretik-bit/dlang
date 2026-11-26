@@ -176,6 +176,52 @@ def build_theory(lang):
         print(f"{lang}: теория — {len(topics)} тем")
 
 
+LEVEL_NAMES = {"A1": "Начальный", "A2": "Элементарный", "B1": "Средний", "B2": "Выше среднего"}
+
+
+def build_course(lang):
+    """data/course/<lang>/<LEVEL>.txt → data/course-<lang>.json.
+
+    A topic starts with «## id | название | подзаголовок», then the theory in Markdown, a line «---» and the questions:
+    «? вопрос | верный | неверный | …» (выбор), «= вопрос | ответ/вариант» (ввод), «+ по-русски | фраза | лишние слова» (собрать).
+    """
+    src = ROOT / "data" / "course" / lang
+    levels = []
+    for level in LEVEL_NAMES:
+        f = src / f"{level}.txt"
+        if not f.exists():
+            continue
+        topics = []
+        for chunk in f.read_text(encoding="utf-8").split("\n## ")[0:]:
+            chunk = chunk.lstrip("# ").strip()
+            if not chunk:
+                continue
+            head, _, rest = chunk.partition("\n")
+            tid, title, subtitle = [x.strip() for x in head.split("|")]
+            theory, _, raw = rest.partition("\n---\n")
+            qs = []
+            for line in raw.strip().splitlines():
+                kind, parts = line[0], [x.strip() for x in line[1:].split("|")]
+                if kind == "?":
+                    assert len(parts) >= 4 and len(set(parts[1:])) == len(parts) - 1, f"{tid}: {line}"
+                    qs.append(["c", parts[0], parts[1], parts[2:]])
+                elif kind == "=":
+                    assert len(parts) == 2, f"{tid}: {line}"
+                    qs.append(["t", parts[0], parts[1].split("/")])
+                elif kind == "+":
+                    assert len(parts) in (2, 3), f"{tid}: {line}"
+                    qs.append(["b", parts[0], parts[1], parts[2].split() if len(parts) == 3 else []])
+                else:
+                    raise AssertionError(f"{tid}: {line}")
+            assert len(qs) >= 14, f"{tid}: мало вопросов ({len(qs)})"
+            topics.append({"id": tid, "title": title, "sub": subtitle, "md": theory.strip(), "q": qs})
+        assert len({t["id"] for t in topics}) == len(topics)
+        levels.append({"id": level, "name": LEVEL_NAMES[level], "topics": topics})
+    if levels:
+        (ROOT / "data" / f"course-{lang}.json").write_text(json.dumps({"levels": levels}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+        print(f"{lang}: курс — " + ", ".join(f"{l['id']} {len(l['topics'])} тем, {sum(len(t['q']) for t in l['topics'])} вопросов" for l in levels))
+
+
 if __name__ == "__main__":
     for lang in sys.argv[1:] or ["en", "es", "ru"]:
         if (ROOT / "data" / "src" / lang).exists():
@@ -183,3 +229,4 @@ if __name__ == "__main__":
             build_verbs(lang)
             build_phrases(lang)
         build_theory(lang)
+        build_course(lang)

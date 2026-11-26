@@ -106,6 +106,7 @@ async function loadLang(lang) {
     DB[lang].phById = new Map(DB[lang].phrases.map((x) => [x.id, x]));
   } catch {}
   try { DB[lang].theory = await (await fetch(`data/theory-${lang}.json?v=2`)).json(); } catch { DB[lang].theory = []; }
+  try { DB[lang].course = (await (await fetch(`data/course-${lang}.json?v=1`)).json()).levels; } catch { DB[lang].course = []; }
   await applyBundledImport(lang);
   return DB[lang];
 }
@@ -879,11 +880,13 @@ function mdToHtml(md) {
 }
 const theoryRead = () => (LP().theoryRead ||= {});
 function renderTheory(arg) {
+  if (D().course?.length && arg !== 'notes' && !(D().theory || []).some((x) => x.id === arg)) return renderCourse(arg);
   const list = D().theory || [];
+  if (arg === 'notes') arg = null;
   const topic = arg && list.find((x) => x.id === arg);
   if (topic) {
     const i = list.indexOf(topic), prev = list[i - 1], next = list[i + 1], read = theoryRead()[topic.id];
-    return `<header class="page-head"><a class="icon-btn" href="#/theory" aria-label="Назад">${IC.back}</a><h1 class="grow">${esc(topic.title)}</h1></header>
+    return `<header class="page-head"><a class="icon-btn" href="${D().course?.length ? '#/theory/notes' : '#/theory'}" aria-label="Назад">${IC.back}</a><h1 class="grow">${esc(topic.title)}</h1></header>
       ${topic.sub ? `<p class="lead">${esc(topic.sub)}</p>` : ''}
       <article class="md">${mdToHtml(topic.md)}</article>
       <div class="th-foot">
@@ -895,13 +898,177 @@ function renderTheory(arg) {
       </div>`;
   }
   const readN = list.filter((x) => theoryRead()[x.id]).length;
-  return `<header class="page-head"><h1>Теория</h1>${list.length ? `<span class="th-count">${readN} / ${list.length}</span>` : ''}</header>
+  return `<header class="page-head">${D().course?.length ? `<a class="icon-btn" href="#/theory" aria-label="Назад">${IC.back}</a>` : ''}<h1 class="grow">${D().course?.length ? 'Конспекты' : 'Теория'}</h1>${list.length ? `<span class="th-count">${readN} / ${list.length}</span>` : ''}</header>
     ${list.length ? `<p class="lead">${S.lang === 'ru' ? 'Откуда берутся старинные слова и как их разгадывать.' : S.lang === 'en' ? 'Твоя теория из Notion: грамматика, времена, конструкции.' : 'Грамматика и правила — коротко, с примерами.'}</p>
     <div class="th-list">${list.map((x, i) => `${x.group && x.group !== list[i - 1]?.group ? `<h2 class="th-group">${esc(x.group)}</h2>` : ''}<a class="th-item ${theoryRead()[x.id] ? 'read' : ''}" href="#/theory/${x.id}">
       <span class="th-num">${theoryRead()[x.id] ? IC.check : i + 1}</span>
       <span class="th-txt"><b>${esc(x.title)}</b>${x.sub ? `<small>${esc(x.sub)}</small>` : ''}</span>${IC.chevron}</a>`).join('')}</div>`
     : `<div class="empty">${cat('think', 100)}<p>${S.lang === 'en' ? 'Сюда переедет твоя теория из Notion — как только откроешь доступ к странице.' : 'Теория скоро появится.'}</p></div>`}`;
 }
+
+// ---------- курс: уровни, темы, тесты ----------
+// Тема усвоена, когда последний тест сдан на 85 % и выше; через время она возвращается на перепроверку.
+const PASS = 85, QUIZ_SIZE = 12, RETEST_DAYS = [3, 7, 21, 60];
+let quiz = null;
+const courseRec = () => ((LP().course ||= { t: {}, placed: {} }), (LP().course.t ||= {}), (LP().course.placed ||= {}), LP().course);
+const courseTopic = (id) => { for (const l of D().course) for (const t of l.topics) if (t.id === id) return { ...t, level: l.id }; return null; };
+function topicState(id) {
+  const r = courseRec().t[id];
+  if (!r) return 'new';
+  if (r.last < PASS) return 'weak';
+  return r.due <= today() ? 'retest' : 'ok';
+}
+const levelDone = (l) => l.topics.filter((t) => ['ok', 'retest'].includes(topicState(t.id))).length;
+const pctOf = (a, b) => (b ? Math.round((a / b) * 100) : 0);
+const STATE_NOTE = { new: 'Не проходил', weak: 'Нужно подтянуть', ok: 'Усвоено', retest: 'Пора перепроверить' };
+
+function topicRow(t) {
+  const st = topicState(t.id), r = courseRec().t[t.id];
+  return `<a class="th-item cq-row cq-${st}" href="#/theory/${t.id}">
+    <span class="th-num">${st === 'ok' ? IC.check : r ? `${r.last}` : '·'}</span>
+    <span class="th-txt"><b>${esc(t.title)}</b><small>${STATE_NOTE[st]}${r && st !== 'new' ? `, последний тест ${r.last} %` : ''}</small></span>${IC.chevron}</a>`;
+}
+
+function renderCourse(arg) {
+  const levels = D().course;
+  if (arg === 'quiz') return quiz ? renderQuiz() : (setTimeout(() => go('#/theory')), '');
+  const level = arg?.startsWith('lvl-') && levels.find((l) => l.id === arg.slice(4));
+  if (level) {
+    const done = levelDone(level), placed = courseRec().placed[level.id];
+    const by = (st) => level.topics.filter((t) => topicState(t.id) === st);
+    const block = (title, list) => (list.length ? `<h2 class="th-group">${title}</h2><div class="th-list">${list.map(topicRow).join('')}</div>` : '');
+    return `<header class="page-head"><a class="icon-btn" href="#/theory" aria-label="Назад">${IC.back}</a><h1 class="grow">${level.id}. ${esc(level.name)}</h1><span class="th-count">${done} / ${level.topics.length}</span></header>
+      <div class="cq-level-bar"><div class="progress"><i style="width:${pctOf(done, level.topics.length)}%"></i></div><b>${pctOf(done, level.topics.length)} %</b></div>
+      ${placed ? '' : `<div class="cq-place"><p><b>Входной тест</b><br>По два вопроса на каждую тему. Что уже знаешь, отметится усвоенным, остальное попадёт в список для изучения.</p><button class="btn btn-blue" data-act="cq-place" data-level="${level.id}">Пройти входной тест</button></div>`}
+      ${block('Пора перепроверить', by('retest'))}
+      ${block('Нужно подтянуть', by('weak'))}
+      <h2 class="th-group">Все темы</h2>
+      <div class="th-list">${level.topics.map(topicRow).join('')}</div>`;
+  }
+  const topic = arg && courseTopic(arg);
+  if (topic) {
+    const list = levels.find((l) => l.id === topic.level).topics, i = list.findIndex((t) => t.id === topic.id);
+    const prev = list[i - 1], next = list[i + 1], r = courseRec().t[topic.id], st = topicState(topic.id);
+    return `<header class="page-head"><a class="icon-btn" href="#/theory/lvl-${topic.level}" aria-label="Назад">${IC.back}</a><h1 class="grow">${esc(topic.title)}</h1></header>
+      <p class="lead">${esc(topic.sub)}</p>
+      ${r ? `<div class="cq-result cq-${st}"><b>${r.last} %</b><span>${STATE_NOTE[st]}. Тестов пройдено: ${r.n}, лучший результат ${r.best} %.</span></div>` : ''}
+      <article class="md">${mdToHtml(topic.md)}</article>
+      <div class="th-foot">
+        <button class="btn btn-green btn-wide" data-act="cq-start" data-id="${topic.id}">${r ? 'Пройти тест ещё раз' : 'Пройти тест'}</button>
+        <div class="th-nav">
+          ${prev ? `<a class="btn btn-ghost" href="#/theory/${prev.id}">${IC.back}<span>Назад</span></a>` : '<span></span>'}
+          ${next ? `<a class="btn btn-blue" href="#/theory/${next.id}"><span>Дальше</span>${IC.chevron}</a>` : ''}
+        </div>
+      </div>`;
+  }
+  const known = new Set(levels.map((l) => l.id));
+  const soon = (S.lang === 'en' ? ['A1', 'A2', 'B1', 'B2'] : ['A1', 'A2', 'B1']).filter((x) => !known.has(x));
+  return `<header class="page-head"><h1>Теория</h1></header>
+    <p class="lead">Темы по уровням. После каждой темы тест: видно, что усвоено, а что нужно подтянуть.</p>
+    <div class="cq-levels">
+      ${levels.map((l) => { const done = levelDone(l); return `<a class="cq-level" href="#/theory/lvl-${l.id}">
+        <span class="cq-badge">${l.id}</span>
+        <span class="cq-level-txt"><b>${esc(l.name)}</b><small>${done} из ${l.topics.length} тем усвоено</small><span class="progress"><i style="width:${pctOf(done, l.topics.length)}%"></i></span></span>${IC.chevron}</a>`; }).join('')}
+      ${soon.map((id) => `<div class="cq-level is-soon"><span class="cq-badge">${id}</span><span class="cq-level-txt"><b>${LEVEL_TITLES[id]}</b><small>Темы этого уровня скоро появятся</small></span></div>`).join('')}
+    </div>
+    ${(D().theory || []).length ? `<a class="th-item cq-notes" href="#/theory/notes"><span class="th-num">${IC.theory || ''}</span><span class="th-txt"><b>Конспекты</b><small>${S.lang === 'en' ? 'Твоя теория из Notion' : 'Короткие справки по грамматике'}: ${D().theory.length} тем</small></span>${IC.chevron}</a>` : ''}`;
+}
+const LEVEL_TITLES = { A1: 'Начальный', A2: 'Элементарный', B1: 'Средний', B2: 'Выше среднего' };
+
+function prepare(topicId, q) {
+  const [kind] = q;
+  if (kind === 'c') return { topicId, kind, text: q[1], right: q[2], options: shuffle([q[2], ...shuffle([...q[3]]).slice(0, 3)]) };
+  if (kind === 't') return { topicId, kind, text: q[1], accept: q[2] };
+  return { topicId, kind, text: q[1], right: q[2], tiles: shuffle([...q[2].split(' '), ...q[3]].map((w, i) => ({ w, i }))) };
+}
+function startQuiz(kind, id) {
+  if (kind === 'topic') {
+    const t = courseTopic(id);
+    quiz = { kind, topicId: id, level: t.level, qs: shuffle([...t.q]).slice(0, QUIZ_SIZE).map((q) => prepare(id, q)) };
+  } else {
+    const level = D().course.find((l) => l.id === id);
+    quiz = { kind, level: id, qs: level.topics.flatMap((t) => shuffle([...t.q]).slice(0, 2).map((q) => prepare(t.id, q))) };
+  }
+  Object.assign(quiz, { i: 0, sel: null, picked: [], answered: false, log: [] });
+  go('#/theory/quiz');
+}
+const quizQ = () => quiz.qs[quiz.i];
+
+function renderQuiz() {
+  if (quiz.i >= quiz.qs.length) return renderQuizEnd();
+  const q = quizQ(), done = quiz.answered, last = quiz.log[quiz.log.length - 1];
+  let body = '';
+  if (q.kind === 'c') {
+    body = `<div class="choices one">${q.options.map((o, n) => `<button class="choice ${done ? (o === q.right ? 'right' : o === quiz.sel ? 'wrong' : '') : o === quiz.sel ? 'sel' : ''}" data-act="cq-pick" data-n="${n}" ${done ? 'disabled' : ''}><kbd>${n + 1}</kbd><span>${esc(o)}</span></button>`).join('')}</div>`;
+  } else if (q.kind === 't') {
+    body = `<input class="type-input cq-input" id="cq-typed" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Напиши ответ" value="${esc(quiz.typed || '')}" ${done ? 'disabled' : ''}>`;
+  } else {
+    const used = new Set(quiz.picked);
+    body = `<div class="build-answer cq-answer ${done && !last.ok ? 'wrong' : ''}">${quiz.picked.map((i) => `<button class="tile" data-act="cq-untile" data-i="${i}" ${done ? 'disabled' : ''}>${esc(q.tiles.find((t) => t.i === i).w)}</button>`).join('')}</div>
+      <div class="build-bank">${q.tiles.map((t) => `<button class="tile ${used.has(t.i) ? 'used' : ''}" data-act="cq-tile" data-i="${t.i}" ${used.has(t.i) || done ? 'disabled' : ''}>${esc(t.w)}</button>`).join('')}</div>`;
+  }
+  const ready = q.kind === 'c' ? quiz.sel !== null : q.kind === 't' ? true : quiz.picked.length > 0;
+  const task = { c: 'Выбери верный вариант', t: 'Напиши ответ', b: 'Собери фразу по-английски' }[q.kind];
+  return `<div class="cq-quiz">
+    <div class="cq-top"><button class="icon-btn" data-act="cq-quit" aria-label="Закончить тест">${IC.close || '✕'}</button><div class="progress"><i style="width:${pctOf(quiz.i, quiz.qs.length)}%"></i></div><b>${quiz.i + 1} / ${quiz.qs.length}</b></div>
+    <p class="cq-task">${task}${S.lang === 'es' && q.kind === 'b' ? '' : ''}</p>
+    <h2 class="cq-q">${esc(q.text)}</h2>
+    ${body}
+    ${done ? `<div class="cq-fb ${last.ok ? 'ok' : 'bad'}"><b>${last.ok ? 'Верно' : 'Неверно'}</b>${last.ok ? '' : `<span>Правильно: ${esc(last.right)}</span>`}</div>` : ''}
+    <button class="btn ${done ? (last.ok ? 'btn-green' : 'btn-red') : 'btn-green'} btn-wide" data-act="${done ? 'cq-next' : 'cq-check'}" ${!done && !ready ? 'disabled' : ''}>${done ? 'Дальше' : 'Проверить'}</button>
+  </div>`;
+}
+function checkQuiz() {
+  const q = quizQ();
+  let given, right, ok;
+  if (q.kind === 'c') { given = quiz.sel; right = q.right; ok = given === right; }
+  else if (q.kind === 't') { given = ($('#cq-typed')?.value || '').trim(); quiz.typed = given; right = q.accept[0]; ok = q.accept.some((a) => norm(a) === norm(given)); if (!given) return; }
+  else { given = quiz.picked.map((i) => q.tiles.find((t) => t.i === i).w).join(' '); right = q.right; ok = norm(given) === norm(right); }
+  quiz.answered = true;
+  quiz.log.push({ topicId: q.topicId, text: q.text, given, right, ok });
+  sfx(ok ? 'ok' : 'bad');
+  render();
+}
+function finishQuiz() {
+  const c = courseRec(), t = today();
+  const save1 = (id, pct, placed) => {
+    const old = c.t[id] || { best: 0, n: 0, pass: 0 };
+    const pass = pct >= PASS ? (old.pass || 0) + 1 : 0;
+    c.t[id] = { last: pct, best: Math.max(old.best || 0, pct), n: (old.n || 0) + 1, at: t, pass, due: pass ? t + RETEST_DAYS[Math.min(pass - 1, RETEST_DAYS.length - 1)] : 0, ...(placed ? { placed: 1 } : {}) };
+  };
+  if (quiz.kind === 'topic') save1(quiz.topicId, pctOf(quiz.log.filter((x) => x.ok).length, quiz.log.length));
+  else {
+    const byTopic = {};
+    for (const x of quiz.log) (byTopic[x.topicId] ||= []).push(x.ok);
+    for (const [id, oks] of Object.entries(byTopic)) if (!c.t[id] || c.t[id].placed) save1(id, pctOf(oks.filter(Boolean).length, oks.length), true);
+    c.placed[quiz.level] = t;
+  }
+  quiz.saved = true;
+  save();
+}
+function renderQuizEnd() {
+  if (!quiz.saved) finishQuiz();
+  const right = quiz.log.filter((x) => x.ok).length, pct = pctOf(right, quiz.log.length), wrong = quiz.log.filter((x) => !x.ok);
+  const level = D().course.find((l) => l.id === quiz.level);
+  const verdict = quiz.kind === 'place'
+    ? `Усвоено тем: ${levelDone(level)} из ${level.topics.length}. Остальные ждут в списке «Нужно подтянуть».`
+    : pct >= PASS ? 'Тема усвоена. Она вернётся на короткую перепроверку позже.' : `Для зачёта нужно ${PASS} %. Перечитай теорию и попробуй ещё раз.`;
+  return `<div class="cq-quiz cq-end">
+    ${cat(pct >= PASS ? 'happy' : 'think', 110)}
+    <div class="cq-score ${pct >= PASS ? 'ok' : 'bad'}">${pct} %</div>
+    <p class="cq-verdict">${right} из ${quiz.log.length} верно. ${verdict}</p>
+    ${wrong.length ? `<h2 class="th-group">Ошибки</h2><div class="cq-mistakes">${wrong.map((x) => `<div class="cq-mistake"><b>${esc(x.text)}</b><span class="bad">Твой ответ: ${esc(x.given || 'нет ответа')}</span><span class="ok">Правильно: ${esc(x.right)}</span>${quiz.kind === 'place' ? `<a href="#/theory/${x.topicId}">${esc(courseTopic(x.topicId).title)}</a>` : ''}</div>`).join('')}</div>` : ''}
+    <div class="th-foot">
+      ${quiz.kind === 'topic' ? `<button class="btn btn-green btn-wide" data-act="cq-start" data-id="${quiz.topicId}">Пройти ещё раз</button><a class="btn btn-ghost btn-wide" href="#/theory/${quiz.topicId}">К теории темы</a>` : ''}
+      <a class="btn btn-blue btn-wide" href="#/theory/lvl-${quiz.level}">К темам уровня ${quiz.level}</a>
+    </div>
+  </div>`;
+}
+document.addEventListener('keydown', (e) => {
+  if (!quiz || route()[1] !== 'quiz' || quiz.i >= quiz.qs.length) return;
+  if (e.key === 'Enter') { e.preventDefault(); return quiz.answered ? actions['cq-next']() : checkQuiz(); }
+  if (!quiz.answered && quizQ().kind === 'c' && /^[1-4]$/.test(e.key)) { quiz.sel = quizQ().options[+e.key - 1] ?? quiz.sel; render(); }
+});
 
 // ---------- фразы ----------
 const phraseCounts = (list) => { const c = { new: 0, learning: 0, learned: 0, total: list.length }; for (const x of list) c[status(x.id)]++; return c; };
@@ -1630,6 +1797,14 @@ const actions = {
   know: (el) => { markKnown(el.dataset.id); save(); closeSheet(); toast('Отмечено как изученное'); render(); },
   'reset-word': (el) => { resetWord(el.dataset.id); save(); closeSheet(); toast('Слово вернётся в уроки'); render(); },
   'verbs-tab': (el) => { vv.tab = el.dataset.tab; render(); },
+  'cq-start': (el) => startQuiz('topic', el.dataset.id),
+  'cq-place': (el) => startQuiz('place', el.dataset.level),
+  'cq-pick': (el) => { if (quiz.answered) return; quiz.sel = quizQ().options[+el.dataset.n]; render(); },
+  'cq-tile': (el) => { if (quiz.answered) return; quiz.picked.push(+el.dataset.i); render(); },
+  'cq-untile': (el) => { if (quiz.answered) return; quiz.picked = quiz.picked.filter((i) => i !== +el.dataset.i); render(); },
+  'cq-check': checkQuiz,
+  'cq-next': () => { quiz.i++; Object.assign(quiz, { sel: null, picked: [], answered: false, typed: '' }); render(); window.scrollTo(0, 0); if (quiz.i < quiz.qs.length && quizQ().kind === 't') $('#cq-typed')?.focus(); },
+  'cq-quit': () => { if (quiz.log.length && !confirm('Закончить тест? Результат не сохранится.')) return; const back = quiz.kind === 'topic' ? `#/theory/${quiz.topicId}` : `#/theory/lvl-${quiz.level}`; quiz = null; go(back); },
   'th-read': (el) => { const r = theoryRead(); r[el.dataset.id] = !r[el.dataset.id]; save(); render(); },
   'ph-learn': (el) => { const cat = el.dataset.cat; learnPhrases(D().phrases.filter((x) => !cat || x.cat === cat), cat ? `#/phrases/${cat}` : '#/phrases'); },
   'ph-review': (el) => { const cat = el.dataset.cat; reviewPhrases(D().phrases.filter((x) => !cat || x.cat === cat), cat ? `#/phrases/${cat}` : '#/phrases'); },
