@@ -1742,21 +1742,35 @@ async function switchLang(lang) {
 // У каждого навыка свой уровень от A1 до C2. Тексты, темы и проверку ответов даёт нейросеть Дворца (window.DLANG_AI).
 const SKILLS = { listen: ['Слушание', 'Короткий текст на слух и вопросы к нему'], speak: ['Говорение', 'Ответ вслух, разбор ошибок'], read: ['Чтение', 'Текст и вопросы на понимание'], write: ['Письмо', 'Свободный ответ, разбор ошибок'] };
 const skillKinds = (lang = S.lang) => (lang === 'ru' ? ['read', 'write'] : ['listen', 'speak', 'read', 'write']);
-const baseLv = (p) => 1 + Math.max(0, FLOW_LEVELS.indexOf(p?.level));
+const START_LV = { en: 2 };
+function baseLv(p, lang = S.lang) {
+  if (!p) return 1;
+  if (!p.lvFix) {   // one-time: earlier the start was taken from the word difficulty, which is a different thing
+    p.lvFix = 1;
+    p.startLv = START_LV[lang] || 1;
+    if (p.flow) p.flow.lv = p.startLv;
+    for (const k of Object.keys(SKILLS)) if (p.skills?.[k]) p.skills[k].lv = p.startLv;
+    if (p.skills) p.skills.hist = {};
+    save();
+  }
+  return p.startLv || 1;
+}
+const langTried = (lang = S.lang) => { const p = S.langs[lang]; return (START_LV[lang] || 1) > 1 || !!((p?.flow?.n || 0) + Object.keys(SKILLS).reduce((n, k) => n + (p?.skills?.[k]?.n || 0), 0)); };
 const skillAi = () => typeof window.DLANG_AI === 'function';
 const lvClamp = (v) => clamp(v, 1, FLOW_LEVELS.length + 0.99);
 const lvText = (lv) => `${flowLevel(lv)}, ${Math.round((lv % 1) * 100)} %`;
 let skill = null, hearing = null;
 function skillsRec() {
+  const start = baseLv(LP());
   const r = (LP().skills ||= { hist: {} });
   r.hist ||= {};
-  for (const k of Object.keys(SKILLS)) { r[k] ||= { lv: baseLv(LP()), n: 0, seen: [] }; r[k].seen ||= []; }
+  for (const k of Object.keys(SKILLS)) { r[k] ||= { lv: start, n: 0, seen: [] }; r[k].seen ||= []; }
   return r;
 }
 function overallOf(lang = S.lang) {
   const p = S.langs[lang];
   if (!p?.level) return null;
-  const base = baseLv(p), vals = [p.flow?.lv ?? base, ...skillKinds(lang).map((k) => p.skills?.[k]?.lv ?? base)];
+  const base = baseLv(p, lang), vals = [p.flow?.lv ?? base, ...skillKinds(lang).map((k) => p.skills?.[k]?.lv ?? base)];
   return vals.reduce((a, b) => a + b, 0) / vals.length;
 }
 function skillStamp() {
@@ -1785,11 +1799,11 @@ function historyChart() {
 function renderSkills(arg) {
   if (arg === 'go') return skill ? renderSkill() : (setTimeout(() => go('#/skills')), '');
   const r = skillsRec(), all = overallOf(), ai = skillAi(), native = S.lang === 'ru';
-  const others = Object.keys(LANGS).filter((l) => S.langs[l]?.level).map((l) => `<span class="sk-lang ${l === S.lang ? 'on' : ''}">${esc(LANGS[l].name)} <b>${l === 'ru' ? 'родной' : flowLevel(overallOf(l))}</b></span>`).join('');
+  const others = Object.keys(LANGS).filter((l) => S.langs[l]?.level).map((l) => `<span class="sk-lang ${l === S.lang ? 'on' : ''}">${esc(LANGS[l].name)} <b>${l === 'ru' ? 'родной' : langTried(l) ? flowLevel(overallOf(l)) : 'уровня пока нет'}</b></span>`).join('');
   const row = (lv, title, note, btn) => `<div class="sk-row"><span class="flow-lv">${flowLevel(lv)}</span><span class="flow-text"><b>${title}</b><small>${note}</small><span class="progress"><i style="width:${Math.round((lv % 1) * 100)}%"></i></span></span>${btn}</div>`;
   const fr = flowRec();
   return `<div class="sk-langs">${others}</div>
-    <div class="sk-head"><span class="flow-lv big">${flowLevel(all)}</span><span class="flow-text"><b>${native ? 'Русский, родной язык' : `${esc(LANGS[S.lang].name)}: общий уровень`}</b><small>${Math.round((all % 1) * 100)} % до ${FLOW_LEVELS[clamp(Math.floor(all), 0, 5)]}. Среднее по навыкам и грамматике.</small></span></div>
+    <div class="sk-head"><span class="flow-lv big">${flowLevel(all)}</span><span class="flow-text"><b>${native ? 'Русский, родной язык' : `${esc(LANGS[S.lang].name)}: общий уровень`}</b><small>${native || langTried() ? `${Math.round((all % 1) * 100)} % до ${FLOW_LEVELS[clamp(Math.floor(all), 0, 5)]}. Среднее по навыкам и грамматике.` : `Уровень пока не определён. Задания начнутся с ${flowLevel(all)} и станут сложнее, когда ответы это покажут.`}</small></span></div>
     ${historyChart()}
     ${ai ? `<button class="btn btn-green btn-wide" data-act="sk-check-all">Проверить уровень: все навыки подряд</button>` : '<p class="sk-note">Тренировка навыков с проверкой работает, когда dLang открыт внутри Дворца, на этаже «Языки». Здесь доступны грамматика и слова.</p>'}
     <h2 class="h2">Навыки</h2>
@@ -1903,7 +1917,8 @@ const FLOW_LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
 const FLOW_UP = 0.05, FLOW_DOWN = 0.08;
 let flowBusy = false, flowDownAt = 0;
 function flowRec() {
-  const r = (LP().flow ||= { lv: 1 + Math.max(0, FLOW_LEVELS.indexOf(LP().level)), n: 0, ok: 0, run: 0, best: 0, queue: [], seen: [], miss: [] });
+  const start = baseLv(LP());
+  const r = (LP().flow ||= { lv: start, n: 0, ok: 0, run: 0, best: 0, queue: [], seen: [], miss: [] });
   r.queue ||= []; r.seen ||= []; r.miss ||= [];
   return r;
 }
