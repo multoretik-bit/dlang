@@ -340,6 +340,7 @@ const ICON = {
   learn: '<svg viewBox="0 0 32 32"><path d="M5 14.5 16 5l11 9.5V27a1.5 1.5 0 0 1-1.5 1.5h-19A1.5 1.5 0 0 1 5 27z" fill="#ffc800"/><path d="M3 15.5 16 4l13 11.5" fill="none" stroke="#ff4b4b" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><rect x="12.5" y="18" width="7" height="10.5" rx="1.5" fill="#e5a000"/></svg>',
   words: '<svg viewBox="0 0 32 32"><path d="M5 6.5A2.5 2.5 0 0 1 7.5 4H26v21H7.5A2.5 2.5 0 0 0 5 27.5z" fill="#1cb0f6"/><path d="M5 27.5A2.5 2.5 0 0 1 7.5 25H26v3.5H7.5A2.5 2.5 0 0 1 5 27.5z" fill="#ddf4ff"/><path d="M11 10h10M11 14.5h7" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg>',
   cards: '<svg viewBox="0 0 32 32"><rect x="11" y="3.5" width="16" height="21" rx="3.5" fill="#ce82ff" transform="rotate(8 19 14)"/><rect x="5" y="7" width="16" height="21" rx="3.5" fill="#58cc02"/><path d="M10 15.5l2.5 2.5 5-5.5" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  skills: '<svg viewBox="0 0 32 32"><rect x="4" y="18" width="5" height="10" rx="2" fill="#58cc02"/><rect x="13.5" y="11" width="5" height="17" rx="2" fill="#1cb0f6"/><rect x="23" y="4" width="5" height="24" rx="2" fill="#ce82ff"/></svg>',
   profile: '<svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="13" fill="#ff9600"/><path d="M8 7 9 15l5-4zM24 7l-1 8-5-4z" fill="#ff9600"/><circle cx="12" cy="16" r="2.2" fill="#4b4b4b"/><circle cx="20" cy="16" r="2.2" fill="#4b4b4b"/><path d="M14.5 20.5q1.5 1.5 3 0" fill="none" stroke="#4b4b4b" stroke-width="1.8" stroke-linecap="round"/></svg>',
   fire: '<svg viewBox="0 0 32 32"><path d="M16 2.5c1.5 5 7.5 7.5 8.5 14 .9 6.3-3.6 12.5-8.5 12.5S6.6 25 7.5 18.5C8.1 14 11 12.5 11.5 8c2 1.5 3 3.5 3 5.5 1.5-3 2-7 1.5-11z" fill="#ff9600"/><path d="M16 15c1 3 4 4.5 4 8a4 4 0 0 1-8 0c0-2.5 1.5-3.5 2-5.5.8.8 1.3 1.6 1.4 2.6.6-1.4.9-3.2.6-5.1z" fill="#ffc800"/></svg>',
   fireOff: '<svg viewBox="0 0 32 32"><path d="M16 2.5c1.5 5 7.5 7.5 8.5 14 .9 6.3-3.6 12.5-8.5 12.5S6.6 25 7.5 18.5C8.1 14 11 12.5 11.5 8c2 1.5 3 3.5 3 5.5 1.5-3 2-7 1.5-11z" fill="#e5e5e5"/></svg>',
@@ -408,7 +409,7 @@ async function render() {
   if (page === 'cards') return cards ? renderCardSession() : go('#/review');
   if (page === 'words') return go('#/cats');
   if (page === 'verbs' && !hasVerbs()) return go('#/learn');
-  const views = { learn: renderLearn, cats: () => renderCats(arg), phrases: () => renderPhrases(arg), verbs: renderVerbs, theory: () => (arg === 'quiz' && quiz?.kind === 'flow' ? renderQuiz() : renderTheory(arg)), review: renderReview, profile: renderProfile };
+  const views = { learn: renderLearn, cats: () => renderCats(arg), phrases: () => renderPhrases(arg), verbs: renderVerbs, theory: () => (arg === 'quiz' && quiz?.kind === 'flow' ? renderQuiz() : renderTheory(arg)), review: renderReview, profile: renderProfile, skills: () => renderSkills(arg) };
   const name = views[page] ? page : 'learn';
   app.innerHTML = `
     <div class="shell">
@@ -420,7 +421,7 @@ async function render() {
   afterRender[name]?.();
 }
 const afterRender = {};
-const NAV_ALL = [['learn', 'Учить'], ['cats', 'Категории'], ['phrases', 'Фразы'], ['verbs', 'Глаголы'], ['theory', 'Теория'], ['review', 'Повторение'], ['profile', 'Профиль']];
+const NAV_ALL = [['learn', 'Учить'], ['skills', 'Навыки'], ['cats', 'Категории'], ['phrases', 'Фразы'], ['verbs', 'Глаголы'], ['theory', 'Теория'], ['review', 'Повторение'], ['profile', 'Профиль']];
 const navItems = () => NAV_ALL.filter(([id]) => (id !== 'verbs' || hasVerbs()) && (id !== 'phrases' || hasPhrases()));
 function sidebar(page) {
   return `<nav class="sidebar">
@@ -1737,6 +1738,163 @@ async function switchLang(lang) {
   go('#/learn');
 }
 
+// ---------- навыки: слушание, говорение, чтение, письмо ----------
+// У каждого навыка свой уровень от A1 до C2. Тексты, темы и проверку ответов даёт нейросеть Дворца (window.DLANG_AI).
+const SKILLS = { listen: ['Слушание', 'Короткий текст на слух и вопросы к нему'], speak: ['Говорение', 'Ответ вслух, разбор ошибок'], read: ['Чтение', 'Текст и вопросы на понимание'], write: ['Письмо', 'Свободный ответ, разбор ошибок'] };
+const skillKinds = (lang = S.lang) => (lang === 'ru' ? ['read', 'write'] : ['listen', 'speak', 'read', 'write']);
+const baseLv = (p) => 1 + Math.max(0, FLOW_LEVELS.indexOf(p?.level));
+const skillAi = () => typeof window.DLANG_AI === 'function';
+const lvClamp = (v) => clamp(v, 1, FLOW_LEVELS.length + 0.99);
+const lvText = (lv) => `${flowLevel(lv)}, ${Math.round((lv % 1) * 100)} %`;
+let skill = null, hearing = null;
+function skillsRec() {
+  const r = (LP().skills ||= { hist: {} });
+  r.hist ||= {};
+  for (const k of Object.keys(SKILLS)) { r[k] ||= { lv: baseLv(LP()), n: 0, seen: [] }; r[k].seen ||= []; }
+  return r;
+}
+function overallOf(lang = S.lang) {
+  const p = S.langs[lang];
+  if (!p?.level) return null;
+  const base = baseLv(p), vals = [p.flow?.lv ?? base, ...skillKinds(lang).map((k) => p.skills?.[k]?.lv ?? base)];
+  return vals.reduce((a, b) => a + b, 0) / vals.length;
+}
+function skillStamp() {
+  const r = skillsRec(), round = (v) => Math.round(v * 100) / 100;
+  r.hist[dayKey(today())] = { o: round(overallOf()), f: round(flowRec().lv), ...Object.fromEntries(Object.keys(SKILLS).map((k) => [k[0], round(r[k].lv)])) };
+  const keys = Object.keys(r.hist).sort();
+  for (const k of keys.slice(0, Math.max(0, keys.length - 400))) delete r.hist[k];
+  save();
+}
+function historyChart() {
+  const hist = skillsRec().hist, days = Object.keys(hist).sort().slice(-90);
+  if (days.length < 2) return '<p class="sk-note">График появится, когда наберётся хотя бы два дня занятий.</p>';
+  const W = 640, H = 170, L = 36, R = 44, T = 12, B = 24, vals = days.map((d) => hist[d].o);
+  const lo = Math.floor(Math.min(...vals)), hi = Math.max(lo + 1, Math.ceil(Math.max(...vals) + 0.001));
+  const x = (i) => L + (i / (days.length - 1)) * (W - L - R), y = (v) => T + (1 - (v - lo) / (hi - lo)) * (H - T - B);
+  const marks = [];
+  for (let v = lo; v <= hi; v++) marks.push(`<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" class="sk-grid"/><text x="${L - 8}" y="${y(v) + 4}" text-anchor="end" class="sk-axis">${FLOW_LEVELS[clamp(v - 1, 0, 5)]}</text>`);
+  const last = vals[vals.length - 1];
+  return `<svg class="sk-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Общий уровень за ${days.length} ${plural(days.length, 'день', 'дня', 'дней')}">
+    ${marks.join('')}
+    <path class="sk-line" d="${vals.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join(' ')}"/>
+    <circle class="sk-dot" cx="${x(vals.length - 1)}" cy="${y(last)}" r="5"/><text class="sk-now" x="${x(vals.length - 1) + 9}" y="${y(last) + 5}">${flowLevel(last)}</text>
+    <text class="sk-axis" x="${L}" y="${H - 5}">${days[0].slice(8)}.${days[0].slice(5, 7)}</text><text class="sk-axis" x="${W - R}" y="${H - 5}" text-anchor="end">сегодня</text>
+  </svg>`;
+}
+function renderSkills(arg) {
+  if (arg === 'go') return skill ? renderSkill() : (setTimeout(() => go('#/skills')), '');
+  const r = skillsRec(), all = overallOf(), ai = skillAi(), native = S.lang === 'ru';
+  const others = Object.keys(LANGS).filter((l) => S.langs[l]?.level).map((l) => `<span class="sk-lang ${l === S.lang ? 'on' : ''}">${esc(LANGS[l].name)} <b>${l === 'ru' ? 'родной' : flowLevel(overallOf(l))}</b></span>`).join('');
+  const row = (lv, title, note, btn) => `<div class="sk-row"><span class="flow-lv">${flowLevel(lv)}</span><span class="flow-text"><b>${title}</b><small>${note}</small><span class="progress"><i style="width:${Math.round((lv % 1) * 100)}%"></i></span></span>${btn}</div>`;
+  const fr = flowRec();
+  return `<div class="sk-langs">${others}</div>
+    <div class="sk-head"><span class="flow-lv big">${flowLevel(all)}</span><span class="flow-text"><b>${native ? 'Русский, родной язык' : `${esc(LANGS[S.lang].name)}: общий уровень`}</b><small>${Math.round((all % 1) * 100)} % до ${FLOW_LEVELS[clamp(Math.floor(all), 0, 5)]}. Среднее по навыкам и грамматике.</small></span></div>
+    ${historyChart()}
+    ${ai ? `<button class="btn btn-green btn-wide" data-act="sk-check-all">Проверить уровень: все навыки подряд</button>` : '<p class="sk-note">Тренировка навыков с проверкой работает, когда dLang открыт внутри Дворца, на этаже «Языки». Здесь доступны грамматика и слова.</p>'}
+    <h2 class="h2">Навыки</h2>
+    ${skillKinds().map((k) => row(r[k].lv, SKILLS[k][0], `${SKILLS[k][1]}. Пройдено: ${r[k].n}`, `<button class="btn btn-blue-ghost" data-act="sk-start" data-kind="${k}" ${ai ? '' : 'disabled'}>Тренировать</button>`)).join('')}
+    ${row(fr.lv, 'Грамматика и слова', `Бесконечная тренировка. Решено: ${fr.n}`, '<button class="btn btn-blue-ghost" data-act="flow-start">Тренировать</button>')}`;
+}
+async function startSkill(kind, chain = []) {
+  const r = skillsRec()[kind], lang = S.lang;
+  const me = (skill = { kind, chain, lang, stage: 'load', lv: r.lv });
+  hearing?.stop?.(); window.speechSynthesis?.cancel();
+  go('#/skills/go');
+  const texty = kind === 'read' || kind === 'listen';
+  try {
+    const got = await window.DLANG_AI({ mode: texty ? 'text' : 'prompt', kind, lang, level: flowLevel(r.lv), part: +(r.lv % 1).toFixed(2), avoid: r.seen.slice(-25) });
+    if (texty) {
+      if (!got?.text || !got.questions?.length) throw new Error('empty');
+      me.data = { title: got.title || '', text: got.text, qs: got.questions.slice(0, 4).map((q) => ({ q: q.q, right: q.right, why: q.why || '', options: shuffle([q.right, ...q.wrong.filter((x) => x && norm(x) !== norm(q.right)).slice(0, 3)]) })) };
+      me.picks = me.data.qs.map(() => null);
+    } else {
+      if (!got?.task) throw new Error('empty');
+      me.data = { task: got.task, hint: got.hint || '' };
+      me.said = '';
+    }
+    me.stage = 'task';
+  } catch (e) { me.stage = 'error'; me.error = e.message; }
+  if (skill === me && route()[0] === 'skills') render();
+}
+function skillDone(delta, seen) {
+  const all = skillsRec(), r = all[skill.kind];
+  r.lv = lvClamp(r.lv + delta);
+  r.n++;
+  r.seen.push(seen.slice(0, 80));
+  r.seen = r.seen.slice(-40);
+  skill.delta = delta;
+  skill.after = r.lv;
+  skillStamp();
+}
+function skillCheck() {
+  const k = skill;
+  if (k.kind === 'read' || k.kind === 'listen') {
+    if (k.picks.some((p) => p === null)) return toast('Ответь на все вопросы');
+    const right = k.data.qs.filter((q, i) => k.picks[i] === q.right).length;
+    k.right = right;
+    k.stage = 'done';
+    skillDone(right * 0.06 - (k.data.qs.length - right) * 0.08, k.data.title || k.data.text);
+    sfx(right === k.data.qs.length ? 'ok' : 'bad');
+    return render();
+  }
+  const answer = ($('#sk-text')?.value || '').trim();
+  if (answer.split(/\s+/).filter(Boolean).length < 3) return toast('Ответ слишком короткий');
+  hearing?.stop?.();
+  k.answer = answer;
+  k.stage = 'grading';
+  render();
+  window.DLANG_AI({ mode: 'grade', kind: k.kind, lang: k.lang, level: flowLevel(k.lv), part: +(k.lv % 1).toFixed(2), task: k.data.task, answer }).then((got) => {
+    if (skill !== k) return;
+    if (typeof got?.score !== 'number') throw new Error('empty');
+    k.result = got;
+    k.stage = 'done';
+    skillDone(clamp(((got.score - 70) / 100) * 0.5, -0.2, 0.15), k.data.task);
+    sfx(got.score >= 70 ? 'ok' : 'bad');
+  }).catch((e) => { if (skill === k) { k.stage = 'task'; toast('Не получилось проверить. Попробуй ещё раз.'); console.warn('grade', e.message); } }).finally(() => { if (skill === k && route()[0] === 'skills') render(); });
+}
+function skillMic() {
+  const Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!Rec) return toast('В этом браузере нет распознавания речи. Скажи ответ вслух и запиши его текстом.');
+  if (hearing) { hearing.stop(); return; }
+  const rec = (hearing = new Rec()), k = skill, box = $('#sk-text'), before = box.value.trim();
+  rec.lang = LANGS[k.lang].speech;
+  rec.continuous = true;
+  rec.interimResults = true;
+  rec.onresult = (e) => { const said = [...e.results].map((x) => x[0].transcript).join(' '); const el = $('#sk-text'); if (el) el.value = `${before} ${said}`.trim(); };
+  rec.onerror = (e) => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') toast('Нет доступа к микрофону. Разреши его для сайта.'); };
+  rec.onend = () => { hearing = null; const b = $('[data-act="sk-mic"]'); if (b) { b.textContent = 'Говорить ещё'; b.classList.remove('btn-red'); } };
+  try { rec.start(); const b = $('[data-act="sk-mic"]'); b.textContent = 'Остановить запись'; b.classList.add('btn-red'); } catch { hearing = null; }
+}
+function renderSkill() {
+  const k = skill, name = SKILLS[k.kind][0];
+  const top = `<div class="cq-top"><button class="icon-btn" data-act="sk-quit" aria-label="Закончить">${IC.close || '✕'}</button><div class="progress"><i style="width:${Math.round((k.lv % 1) * 100)}%"></i></div><b>${name}, ${flowLevel(k.lv)}</b></div>`;
+  if (k.stage === 'load') return `<div class="cq-quiz">${top}<div class="sk-wait">${cat('think', 96)}<p>Готовлю задание…</p></div></div>`;
+  if (k.stage === 'error') return `<div class="cq-quiz">${top}<div class="sk-wait">${cat('sad', 96)}<p>Не получилось получить задание.</p><button class="btn btn-green" data-act="sk-start" data-kind="${k.kind}">Попробовать ещё раз</button></div></div>`;
+  const done = k.stage === 'done';
+  const next = k.chain?.length ? `<button class="btn btn-green btn-wide" data-act="sk-next">Дальше: ${SKILLS[k.chain[0]][0].toLowerCase()}</button>` : `<button class="btn btn-green btn-wide" data-act="sk-start" data-kind="${k.kind}">Ещё задание</button>`;
+  const foot = `<div class="sk-level ${k.delta >= 0 ? 'ok' : 'bad'}">Уровень навыка: <b>${lvText(k.after ?? k.lv)}</b> (${k.delta >= 0 ? '+' : '−'}${Math.abs(Math.round((k.delta || 0) * 100))} %)</div><div class="th-foot">${next}<a class="btn btn-ghost btn-wide" href="#/skills">К навыкам</a></div>`;
+  if (k.kind === 'read' || k.kind === 'listen') {
+    const listen = k.kind === 'listen';
+    const text = listen && !done
+      ? `<div class="sk-listen"><button class="btn btn-blue" data-act="sk-play">Слушать</button><button class="btn btn-ghost" data-act="sk-play" data-slow="1">Медленно</button><small>Слушать можно сколько угодно раз. Текст откроется после проверки.</small></div>`
+      : `<article class="sk-text">${k.data.title ? `<h3>${esc(k.data.title)}</h3>` : ''}${k.data.text.split(/\n+/).map((p) => `<p>${esc(p)}</p>`).join('')}</article>`;
+    const qs = k.data.qs.map((q, i) => `<div class="sk-q"><b>${i + 1}. ${esc(q.q)}</b><div class="choices one">${q.options.map((o) => `<button class="choice ${done ? (o === q.right ? 'right' : o === k.picks[i] ? 'wrong' : '') : o === k.picks[i] ? 'sel' : ''}" data-act="sk-pick" data-i="${i}" data-o="${esc(o)}" ${done ? 'disabled' : ''}><span>${esc(o)}</span></button>`).join('')}</div>${done && q.why ? `<small class="sk-why">${esc(q.why)}</small>` : ''}</div>`).join('');
+    return `<div class="cq-quiz sk-session">${top}<p class="cq-task">${listen ? 'Послушай и ответь на вопросы' : 'Прочитай и ответь на вопросы'}</p>${text}${qs}
+      ${done ? `<div class="cq-fb ${k.right === k.data.qs.length ? 'ok' : 'bad'}"><b>Верно ${k.right} из ${k.data.qs.length}</b></div>${foot}` : '<button class="btn btn-green btn-wide" data-act="sk-check">Проверить</button>'}</div>`;
+  }
+  const speak = k.kind === 'speak', res = k.result;
+  const result = done ? `<div class="cq-fb ${res.score >= 70 ? 'ok' : 'bad'}"><b>${res.score} из 100</b><span>Этот ответ похож на уровень ${esc(res.cefr)}. ${esc(res.praise || '')}</span></div>
+      <h3 class="sk-h">Твой ответ</h3><p class="sk-own">${esc(k.answer)}</p>
+      <h3 class="sk-h">Как правильно</h3><p class="sk-fixed">${esc(res.fixed || '')}</p>
+      ${res.notes?.length ? `<h3 class="sk-h">Ошибки</h3><ul class="sk-notes">${res.notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}${foot}` : '';
+  return `<div class="cq-quiz sk-session">${top}<p class="cq-task">${speak ? 'Ответь вслух' : 'Напиши ответ'}</p><h2 class="cq-q">${esc(k.data.task)}</h2>
+    ${k.data.hint ? `<p class="sk-hint">Пригодится: ${esc(k.data.hint)}</p>` : ''}
+    ${done ? result : `${speak ? `<button class="btn btn-blue btn-wide" data-act="sk-mic" ${k.stage === 'grading' ? 'disabled' : ''}>Говорить</button><small class="sk-note">Нажми и говори ${LANGS[k.lang].in}. Распознанный текст появится ниже, его можно поправить.</small>` : ''}
+      <textarea class="type-input sk-area" id="sk-text" rows="${speak ? 4 : 7}" spellcheck="false" placeholder="${speak ? 'Здесь появится то, что ты сказал' : `Пиши ${LANGS[k.lang].in}`}" ${k.stage === 'grading' ? 'disabled' : ''}>${esc(k.answer || '')}</textarea>
+      <button class="btn btn-green btn-wide" data-act="sk-check" ${k.stage === 'grading' ? 'disabled' : ''}>${k.stage === 'grading' ? 'Проверяю…' : 'Проверить'}</button>`}</div>`;
+}
+
 // ---------- бесконечная тренировка ----------
 // Задания идут без конца. Уровень растёт после верных ответов и опускается после ошибок.
 // Когда приложение открыто внутри Дворца, новые задания составляет нейросеть (window.DLANG_AI);
@@ -1803,8 +1961,9 @@ async function flowFetch() {
   flowBusy = true;
   const lang = S.lang;
   try {
-    const tasks = await window.DLANG_AI({ lang, level: flowLevel(r.lv), part: +(r.lv % 1).toFixed(2), miss: r.miss.slice(0, 6), avoid: [...r.seen.slice(-30), ...r.queue.map((t) => t.text)], n: 12 });
+    const got = await window.DLANG_AI({ mode: 'tasks', lang, level: flowLevel(r.lv), part: +(r.lv % 1).toFixed(2), miss: r.miss.slice(0, 6), avoid: [...r.seen.slice(-30), ...r.queue.map((t) => t.text)], n: 12 });
     const rec2 = (LP(lang).flow ||= r);
+    const tasks = Array.isArray(got) ? got : got?.tasks;
     rec2.queue.push(...(tasks || []).filter(flowValid).filter((t) => !rec2.seen.includes(t.text)));
     rec2.queue = rec2.queue.slice(-30);
     save();
@@ -1830,7 +1989,7 @@ function flowGrade(q, ok, right) {
   r.lv = clamp(r.lv, 1, FLOW_LEVELS.length + 0.99);
   r.seen.push(q.text);
   r.seen = r.seen.slice(-80);
-  save();
+  skillStamp();
 }
 function flowCard() {
   const r = flowRec();
@@ -1912,6 +2071,14 @@ const actions = {
   'cq-check': checkQuiz,
   'cq-next': () => { quiz.i++; Object.assign(quiz, { sel: null, picked: [], answered: false, typed: '' }); render(); window.scrollTo(0, 0); if (quiz.i < quiz.qs.length && quizQ().kind === 't') $('#cq-typed')?.focus(); },
   'flow-start': startFlow,
+  'sk-start': (el) => startSkill(el.dataset.kind, []),
+  'sk-check-all': () => { const order = skillKinds().filter((k) => ['read', 'listen', 'write', 'speak'].includes(k)); const sorted = ['read', 'listen', 'write', 'speak'].filter((k) => order.includes(k)); startSkill(sorted[0], sorted.slice(1)); },
+  'sk-next': () => startSkill(skill.chain[0], skill.chain.slice(1)),
+  'sk-pick': (el) => { if (skill.stage !== 'task') return; skill.picks[+el.dataset.i] = el.dataset.o; const y = window.scrollY; render(); window.scrollTo(0, y); },
+  'sk-check': skillCheck,
+  'sk-mic': skillMic,
+  'sk-play': (el) => { window.speechSynthesis?.cancel(); const was = S.settings.slow; S.settings.slow = !!el.dataset.slow; tts(skill.data.text); S.settings.slow = was; },
+  'sk-quit': () => { hearing?.stop?.(); window.speechSynthesis?.cancel(); skill = null; go('#/skills'); },
   'cq-quit': () => { if (quiz.kind === 'flow') { quiz = null; return go('#/learn'); } if (quiz.log.length && !confirm('Закончить тест? Результат не сохранится.')) return; const back = quiz.kind === 'topic' ? `#/theory/${quiz.topicId}` : `#/theory/lvl-${quiz.level}`; quiz = null; go(back); },
   'th-read': (el) => { const r = theoryRead(); r[el.dataset.id] = !r[el.dataset.id]; save(); render(); },
   'ph-learn': (el) => { const cat = el.dataset.cat; learnPhrases(D().phrases.filter((x) => !cat || x.cat === cat), cat ? `#/phrases/${cat}` : '#/phrases'); },
