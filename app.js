@@ -408,7 +408,7 @@ async function render() {
   if (page === 'cards') return cards ? renderCardSession() : go('#/review');
   if (page === 'words') return go('#/cats');
   if (page === 'verbs' && !hasVerbs()) return go('#/learn');
-  const views = { learn: renderLearn, cats: () => renderCats(arg), phrases: () => renderPhrases(arg), verbs: renderVerbs, theory: () => renderTheory(arg), review: renderReview, profile: renderProfile };
+  const views = { learn: renderLearn, cats: () => renderCats(arg), phrases: () => renderPhrases(arg), verbs: renderVerbs, theory: () => (arg === 'quiz' && quiz?.kind === 'flow' ? renderQuiz() : renderTheory(arg)), review: renderReview, profile: renderProfile };
   const name = views[page] ? page : 'learn';
   app.innerHTML = `
     <div class="shell">
@@ -558,6 +558,7 @@ function consolidateCard(list = learningWords(), act = 'consolidate', kind = 'wo
 function renderLearn() {
   const custom = levelWords('mine'), due = dueIds().length;
   return `<div class="mobile-only">${statsBar()}${dailyCard()}</div>
+    ${flowCard()}
     ${consolidateCard()}
     <h2 class="h2 first">Сложность</h2>
     <p class="lead">Выбери уровень — я наберу случайные новые слова.</p>
@@ -995,8 +996,9 @@ function startQuiz(kind, id) {
 const quizQ = () => quiz.qs[quiz.i];
 
 function renderQuiz() {
+  if (quiz.kind === 'flow' && quiz.i >= quiz.qs.length) quiz.qs.push(flowNext());
   if (quiz.i >= quiz.qs.length) return renderQuizEnd();
-  const q = quizQ(), done = quiz.answered, last = quiz.log[quiz.log.length - 1];
+  const q = quizQ(), done = quiz.answered, last = quiz.log[quiz.log.length - 1], flow = quiz.kind === 'flow' ? flowRec() : null;
   let body = '';
   if (q.kind === 'c') {
     body = `<div class="choices one">${q.options.map((o, n) => `<button class="choice ${done ? (o === q.right ? 'right' : o === quiz.sel ? 'wrong' : '') : o === quiz.sel ? 'sel' : ''}" data-act="cq-pick" data-n="${n}" ${done ? 'disabled' : ''}><kbd>${n + 1}</kbd><span>${esc(o)}</span></button>`).join('')}</div>`;
@@ -1008,13 +1010,13 @@ function renderQuiz() {
       <div class="build-bank">${q.tiles.map((t) => `<button class="tile ${used.has(t.i) ? 'used' : ''}" data-act="cq-tile" data-i="${t.i}" ${used.has(t.i) || done ? 'disabled' : ''}>${esc(t.w)}</button>`).join('')}</div>`;
   }
   const ready = q.kind === 'c' ? quiz.sel !== null : q.kind === 't' ? true : quiz.picked.length > 0;
-  const task = { c: 'Выбери верный вариант', t: 'Напиши ответ', b: 'Собери фразу по-английски' }[q.kind];
+  const task = q.task || { c: 'Выбери верный вариант', t: 'Напиши ответ', b: `Собери фразу ${LANGS[S.lang].in}` }[q.kind];
   return `<div class="cq-quiz">
-    <div class="cq-top"><button class="icon-btn" data-act="cq-quit" aria-label="Закончить тест">${IC.close || '✕'}</button><div class="progress"><i style="width:${pctOf(quiz.i, quiz.qs.length)}%"></i></div><b>${quiz.i + 1} / ${quiz.qs.length}</b></div>
+    <div class="cq-top"><button class="icon-btn" data-act="cq-quit" aria-label="Закончить тест">${IC.close || '✕'}</button><div class="progress"><i style="width:${flow ? Math.round((flow.lv % 1) * 100) : pctOf(quiz.i, quiz.qs.length)}%"></i></div><b>${flow ? `${flowLevel(flow.lv)}${flow.run > 1 ? `, ${flow.run} подряд` : ''}` : `${quiz.i + 1} / ${quiz.qs.length}`}</b></div>
     <p class="cq-task">${task}${S.lang === 'es' && q.kind === 'b' ? '' : ''}</p>
     <h2 class="cq-q">${esc(q.text)}</h2>
     ${body}
-    ${done ? `<div class="cq-fb ${last.ok ? 'ok' : 'bad'}"><b>${last.ok ? 'Верно' : 'Неверно'}</b>${last.ok ? '' : `<span>Правильно: ${esc(last.right)}</span>`}</div>` : ''}
+    ${done ? `<div class="cq-fb ${last.ok ? 'ok' : 'bad'}"><b>${last.ok ? 'Верно' : 'Неверно'}</b>${last.ok ? '' : `<span>Правильно: ${esc(last.right)}</span>`}${q.why ? `<small class="cq-why">${esc(q.why)}</small>` : ''}</div>` : ''}
     <button class="btn ${done ? (last.ok ? 'btn-green' : 'btn-red') : 'btn-green'} btn-wide" data-act="${done ? 'cq-next' : 'cq-check'}" ${!done && !ready ? 'disabled' : ''}>${done ? 'Дальше' : 'Проверить'}</button>
   </div>`;
 }
@@ -1026,6 +1028,7 @@ function checkQuiz() {
   else { given = quiz.picked.map((i) => q.tiles.find((t) => t.i === i).w).join(' '); right = q.right; ok = norm(given) === norm(right); }
   quiz.answered = true;
   quiz.log.push({ topicId: q.topicId, text: q.text, given, right, ok });
+  if (quiz.kind === 'flow') { flowGrade(q, ok, right); quiz.log = quiz.log.slice(-3); }
   sfx(ok ? 'ok' : 'bad');
   render();
 }
@@ -1734,6 +1737,110 @@ async function switchLang(lang) {
   go('#/learn');
 }
 
+// ---------- бесконечная тренировка ----------
+// Задания идут без конца. Уровень растёт после верных ответов и опускается после ошибок.
+// Когда приложение открыто внутри Дворца, новые задания составляет нейросеть (window.DLANG_AI);
+// без неё задания собираются из слов, фраз и вопросов курса.
+const FLOW_LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+const FLOW_UP = 0.05, FLOW_DOWN = 0.08;
+let flowBusy = false, flowDownAt = 0;
+function flowRec() {
+  const r = (LP().flow ||= { lv: 1 + Math.max(0, FLOW_LEVELS.indexOf(LP().level)), n: 0, ok: 0, run: 0, best: 0, queue: [], seen: [], miss: [] });
+  r.queue ||= []; r.seen ||= []; r.miss ||= [];
+  return r;
+}
+const flowLevel = (lv = flowRec().lv) => FLOW_LEVELS[clamp(Math.floor(lv) - 1, 0, FLOW_LEVELS.length - 1)];
+const flowAi = () => typeof window.DLANG_AI === 'function' && Date.now() - flowDownAt > 120000;
+
+function flowValid(t) {
+  if (!t || typeof t.text !== 'string' || !t.text.trim()) return false;
+  if (t.kind === 'c') return typeof t.right === 'string' && t.right && Array.isArray(t.wrong) && t.wrong.filter((x) => x && norm(x) !== norm(t.right)).length >= 2;
+  if (t.kind === 't') return Array.isArray(t.accept) && t.accept.some((x) => typeof x === 'string' && x.trim());
+  if (t.kind === 'b') return typeof t.right === 'string' && t.right.trim().split(/\s+/).length >= 2;
+  return false;
+}
+function flowPrep(t) {
+  const base = { topicId: '', kind: t.kind, text: t.text, task: t.task || '', why: t.why || '' };
+  if (t.kind === 'c') { const wrong = [...new Set(t.wrong.filter((x) => x && norm(x) !== norm(t.right)))].slice(0, 3); return { ...base, right: t.right, options: shuffle([t.right, ...wrong]) }; }
+  if (t.kind === 't') return { ...base, accept: t.accept.filter((x) => typeof x === 'string' && x.trim()) };
+  const words = phraseTokens(t.right);
+  return { ...base, right: words.join(' '), tiles: shuffle([...words, ...(t.extra || []).filter(Boolean).slice(0, 4)].map((w, i) => ({ w, i }))) };
+}
+
+// Задание из того, что уже лежит в приложении: слова, фразы и вопросы курса не выше текущего уровня.
+function flowLocal() {
+  const r = flowRec(), top = clamp(Math.floor(r.lv) - 1, 0, 5);
+  const fits = (lvl) => { const i = FLOW_LEVELS.indexOf(lvl); return i < 0 || i <= top; };
+  const near = (list) => { const exact = list.filter((x) => x.lvl === FLOW_LEVELS[top]); return exact.length >= 8 && Math.random() < 0.7 ? exact : list; };
+  const wordsPool = near(D().base.filter((w) => fits(w.lvl) && w.t));
+  const phrasesPool = near((D().phrases || []).filter((x) => fits(x.lvl)));
+  const questions = (D().course || []).filter((l) => fits(l.id)).flatMap((l) => l.topics.flatMap((t) => t.q.map((q) => [t.id, q])));
+  const kinds = ['word', 'word', 'back', 'type'];
+  if (phrasesPool.length > 8) kinds.push('build', 'build', 'phrase');
+  if (questions.length) kinds.push('course', 'course', 'course');
+  const fresh = (text) => !r.seen.includes(text);
+  for (let attempt = 0; attempt < 12; attempt++) {
+    const kind = pick(kinds);
+    let t = null;
+    if (kind === 'course') { const [id, q] = pick(questions); t = { ...prepare(id, q), task: q[0] === 'b' ? `Собери фразу ${LANGS[S.lang].in}` : '' }; }
+    else if (kind === 'build') { const x = pick(phrasesPool), words = phraseTokens(x.w); if (words.length < 2) continue; const extra = shuffle(phrasesPool.filter((y) => y.id !== x.id).flatMap((y) => phraseTokens(y.w))).filter((w) => !words.some((v) => v.toLowerCase() === w.toLowerCase())).slice(0, 3); t = flowPrep({ kind: 'b', text: x.t, right: words.join(' '), extra, task: `Собери фразу ${LANGS[S.lang].in}`, why: x.note || '' }); }
+    else if (kind === 'phrase') { const x = pick(phrasesPool), wrong = shuffle(phrasesPool.filter((y) => y.id !== x.id && norm(y.t) !== norm(x.t))).slice(0, 3).map((y) => y.t); t = flowPrep({ kind: 'c', text: x.w, right: x.t, wrong, task: 'Что значит эта фраза?', why: x.note || '' }); }
+    else {
+      const w = pick(wordsPool);
+      if (!w) continue;
+      if (kind === 'type') t = { topicId: '', kind: 't', text: w.t, accept: answers(w), task: ask('type') || `Напиши ${LANGS[S.lang].in}`, why: w.ex || '' };
+      else { const field = kind === 'word' ? 't' : 'w', wrong = distractors(w, field).map((x) => (typeof x === 'string' ? x : x[field])); t = flowPrep({ kind: 'c', text: kind === 'word' ? w.w : w.t, right: w[field], wrong, task: kind === 'word' ? (ask('choice') || 'Выбери перевод') : (ask('reverse') || `Как это ${LANGS[S.lang].in}?`), why: w.ex || '' }); }
+    }
+    if (t && (fresh(t.text) || attempt > 8)) return t;
+  }
+  const w = pick(D().base);
+  return { topicId: '', kind: 't', text: w.t, accept: answers(w), task: `Напиши ${LANGS[S.lang].in}`, why: '' };
+}
+
+async function flowFetch() {
+  const r = flowRec();
+  if (flowBusy || !flowAi() || r.queue.length >= 6) return;
+  flowBusy = true;
+  const lang = S.lang;
+  try {
+    const tasks = await window.DLANG_AI({ lang, level: flowLevel(r.lv), part: +(r.lv % 1).toFixed(2), miss: r.miss.slice(0, 6), avoid: [...r.seen.slice(-30), ...r.queue.map((t) => t.text)], n: 12 });
+    const rec2 = (LP(lang).flow ||= r);
+    rec2.queue.push(...(tasks || []).filter(flowValid).filter((t) => !rec2.seen.includes(t.text)));
+    rec2.queue = rec2.queue.slice(-30);
+    save();
+  } catch (e) { flowDownAt = Date.now(); console.warn('flow', e.message); }
+  flowBusy = false;
+}
+function flowNext() {
+  const r = flowRec();
+  let t = null;
+  while (r.queue.length && !t) { const raw = r.queue.shift(); if (flowValid(raw)) t = { ...flowPrep(raw), ai: 1 }; }
+  if (r.queue.length < 4) flowFetch();
+  return t || flowLocal();
+}
+function startFlow() {
+  quiz = { kind: 'flow', qs: [flowNext()], i: 0, sel: null, picked: [], answered: false, log: [] };
+  go('#/theory/quiz');
+}
+function flowGrade(q, ok, right) {
+  const r = flowRec();
+  r.n++;
+  if (ok) { r.ok++; r.run++; r.best = Math.max(r.best || 0, r.run); r.lv += FLOW_UP; }
+  else { r.run = 0; r.lv -= FLOW_DOWN; r.miss.unshift(`${q.text} = ${right}`); r.miss = r.miss.slice(0, 8); }
+  r.lv = clamp(r.lv, 1, FLOW_LEVELS.length + 0.99);
+  r.seen.push(q.text);
+  r.seen = r.seen.slice(-80);
+  save();
+}
+function flowCard() {
+  const r = flowRec();
+  return `<button class="flow-card" data-act="flow-start">
+    <span class="flow-lv">${flowLevel(r.lv)}</span>
+    <span class="flow-text"><b>Бесконечная тренировка</b><small>${r.n ? `Решено ${r.n}, верно ${pctOf(r.ok, r.n)} %. Задания подстраиваются под уровень.` : 'Перевод, грамматика и слова. Задания подстраиваются под уровень.'}</small></span>
+    <span class="flow-go">${r.n ? 'Продолжить' : 'Начать'}</span>
+  </button>`;
+}
+
 const actions = {
   'ob-pick': (el) => { ob.sel = el.dataset.v; renderOnboarding(); },
   'ob-back': () => { ob.step--; ob.sel = null; renderOnboarding(); },
@@ -1804,7 +1911,8 @@ const actions = {
   'cq-untile': (el) => { if (quiz.answered) return; quiz.picked = quiz.picked.filter((i) => i !== +el.dataset.i); render(); },
   'cq-check': checkQuiz,
   'cq-next': () => { quiz.i++; Object.assign(quiz, { sel: null, picked: [], answered: false, typed: '' }); render(); window.scrollTo(0, 0); if (quiz.i < quiz.qs.length && quizQ().kind === 't') $('#cq-typed')?.focus(); },
-  'cq-quit': () => { if (quiz.log.length && !confirm('Закончить тест? Результат не сохранится.')) return; const back = quiz.kind === 'topic' ? `#/theory/${quiz.topicId}` : `#/theory/lvl-${quiz.level}`; quiz = null; go(back); },
+  'flow-start': startFlow,
+  'cq-quit': () => { if (quiz.kind === 'flow') { quiz = null; return go('#/learn'); } if (quiz.log.length && !confirm('Закончить тест? Результат не сохранится.')) return; const back = quiz.kind === 'topic' ? `#/theory/${quiz.topicId}` : `#/theory/lvl-${quiz.level}`; quiz = null; go(back); },
   'th-read': (el) => { const r = theoryRead(); r[el.dataset.id] = !r[el.dataset.id]; save(); render(); },
   'ph-learn': (el) => { const cat = el.dataset.cat; learnPhrases(D().phrases.filter((x) => !cat || x.cat === cat), cat ? `#/phrases/${cat}` : '#/phrases'); },
   'ph-review': (el) => { const cat = el.dataset.cat; reviewPhrases(D().phrases.filter((x) => !cat || x.cat === cat), cat ? `#/phrases/${cat}` : '#/phrases'); },

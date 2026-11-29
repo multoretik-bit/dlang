@@ -1,6 +1,6 @@
 // Офлайн: оболочка и словари — сначала сеть, потом кэш; озвучка — сначала кэш.
-const VERSION = 'dlang-v13';
-const SHELL = ['./', 'index.html', 'app.css?v=12', 'app.js?v=13', 'manifest.webmanifest', 'icons/icon.svg'];
+const VERSION = 'dlang-v14';
+const SHELL = ['./', 'index.html', 'app.css?v=13', 'app.js?v=14', 'manifest.webmanifest', 'icons/icon.svg'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
