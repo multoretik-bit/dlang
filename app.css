@@ -207,18 +207,6 @@ svg.flag { width: 34px; height: 24px; flex: none; border-radius: 6px; }
 .lc-go { display: inline-flex; align-items: center; gap: 2px; text-transform: uppercase; letter-spacing: 0.6px; font-size: 13px; }
 .lc-go .ic { width: 18px; height: 18px; stroke-width: 3; }
 @media (max-width: 360px) { .level-grid { grid-template-columns: 1fr; } }
-.quick-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 22px; }
-.quick {
-  display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: var(--r); color: var(--text);
-  border: 2px solid var(--border); border-bottom-width: 4px;
-}
-.quick:hover { background: var(--bg-2); }
-.quick:active { transform: translateY(2px); border-bottom-width: 2px; }
-.quick > svg { width: 40px; height: 40px; flex: none; }
-.quick span { display: grid; gap: 2px; min-width: 0; }
-.quick b { font-size: 17px; }
-.quick small { color: var(--light); font-size: 13px; }
-@media (max-width: 420px) { .quick-row { grid-template-columns: 1fr; } }
 
 /* ---------- категории ---------- */
 .page-head h1.grow { flex: 1; font-size: 24px; }
@@ -303,7 +291,6 @@ svg.flag { width: 34px; height: 24px; flex: none; border-radius: 6px; }
 .th-nav .ic { width: 20px; height: 20px; }
 .profile-btn { display: grid; place-items: center; width: 48px; height: 48px; flex: none; order: 3; }
 .profile-btn svg { width: 36px; height: 36px; }
-@media (min-width: 1160px) { .profile-btn { display: none; } }
 
 /* ---------- закрепление ---------- */
 .consolidate { border-color: #ffd28a; background: linear-gradient(180deg, rgba(255, 150, 0, 0.07), transparent 60%); }
@@ -810,3 +797,13 @@ a.cq-level:active { transform: translateY(2px); border-bottom-width: 2px; }
 .sk-level { font-weight: 700; color: var(--sub); }
 .sk-level b { color: var(--text); }
 @media (max-width: 560px) { .sk-row { flex-wrap: wrap; } .sk-row .btn { width: 100%; } }
+
+/* ---------- меню по группам ---------- */
+.side-group { display: grid; gap: 8px; }
+.side-group + .side-group { margin-top: 18px; padding-top: 26px; border-top: 2px solid var(--border); }
+.tab-sep { position: relative; }
+.tab-sep::before { content: ""; position: absolute; left: -5px; top: 8px; bottom: 8px; width: 2px; border-radius: 2px; background: var(--border); }
+.verb-row { cursor: pointer; }
+.verb-row:hover { background: var(--bg-2); }
+.ws-note { color: var(--sub); margin: -4px 0 14px; }
+.dir-btn { flex: none; height: 34px; padding: 0 10px; border: 2px solid var(--border); border-radius: 10px; color: var(--sub); font-size: 12px; font-weight: 800; white-space: nowrap; }

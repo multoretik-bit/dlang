@@ -406,10 +406,11 @@ async function render() {
   }
   const [page, arg] = route();
   if (page === 'lesson') return lesson ? renderLesson() : go('#/learn');
-  if (page === 'cards') return cards ? renderCardSession() : go('#/review');
+  if (page === 'cards') return cards ? renderCardSession() : go('#/cats');
   if (page === 'words') return go('#/cats');
+  if (page === 'review') return go('#/learn');
   if (page === 'verbs' && !hasVerbs()) return go('#/learn');
-  const views = { learn: renderLearn, cats: () => renderCats(arg), phrases: () => renderPhrases(arg), verbs: renderVerbs, theory: () => (arg === 'quiz' && quiz?.kind === 'flow' ? renderQuiz() : renderTheory(arg)), review: renderReview, profile: renderProfile, skills: () => renderSkills(arg) };
+  const views = { learn: renderLearn, cats: () => renderCats(arg), phrases: () => renderPhrases(arg), verbs: renderVerbs, theory: () => (arg === 'quiz' && quiz?.kind === 'flow' ? renderQuiz() : renderTheory(arg)), profile: renderProfile, skills: () => renderSkills(arg) };
   const name = views[page] ? page : 'learn';
   app.innerHTML = `
     <div class="shell">
@@ -421,24 +422,24 @@ async function render() {
   afterRender[name]?.();
 }
 const afterRender = {};
-const NAV_ALL = [['learn', 'Учить'], ['skills', 'Навыки'], ['cats', 'Категории'], ['phrases', 'Фразы'], ['verbs', 'Глаголы'], ['theory', 'Теория'], ['review', 'Повторение'], ['profile', 'Профиль']];
-const navItems = () => NAV_ALL.filter(([id]) => (id !== 'verbs' || hasVerbs()) && (id !== 'phrases' || hasPhrases()));
+const NAV_GROUPS = [[['cats', 'Слова'], ['verbs', 'Глаголы'], ['phrases', 'Фразы']], [['theory', 'Теория'], ['skills', 'Навыки'], ['learn', 'Учить']]];
+const navGroups = () => NAV_GROUPS.map((g) => g.filter(([id]) => (id !== 'verbs' || hasVerbs()) && (id !== 'phrases' || hasPhrases())));
 function sidebar(page) {
   return `<nav class="sidebar">
     <a class="logo" href="#/learn">dLang</a>
-    ${navItems().map(([id, label]) => `<a href="#/${id}" class="side-item ${page === id ? 'on' : ''}">${ICON[id]}<span>${label}</span></a>`).join('')}
+    ${navGroups().map((g) => `<div class="side-group">${g.map(([id, label]) => `<a href="#/${id}" class="side-item ${page === id ? 'on' : ''}">${ICON[id]}<span>${label}</span></a>`).join('')}</div>`).join('')}
   </nav>`;
 }
 function tabbar(page) {
-  const items = navItems().filter(([id]) => id !== 'profile'); // профиль на телефоне — кнопка в шапке «Учить»
-  return `<nav class="tabbar" style="--n:${items.length}">${items.map(([id, label]) => `<a href="#/${id}" class="tab ${page === id ? 'on' : ''}">${ICON[id]}<span>${label}</span></a>`).join('')}</nav>`;
+  const groups = navGroups();
+  return `<nav class="tabbar" style="--n:${groups.flat().length}">${groups.map((g, n) => g.map(([id, label], i) => `<a href="#/${id}" class="tab ${page === id ? 'on' : ''} ${n && !i ? 'tab-sep' : ''}">${ICON[id]}<span>${label}</span></a>`).join('')).join('')}</nav>`;
 }
 // «Выучено» — закреплённые слова, «осталось» — ещё не тронутые, «сегодня» — начатые сегодня.
 function statsBar() {
   const c = counts(), learned = c.learned, todayN = dayStat().n;
   return `<div class="statsbar">
     <button class="lang-btn" data-act="lang-sheet" aria-label="Язык">${LANGS[S.lang].flag}</button>
-    <a class="profile-btn mobile-only" href="#/profile" aria-label="Профиль">${ICON.profile}</a>
+    <a class="profile-btn" href="#/profile" aria-label="Профиль">${ICON.profile}</a>
     <div class="top-nums">
       <div class="top-num"><b class="c-green">${learned}</b><small>выучено</small></div>
       <div class="top-num"><b>${c.new}</b><small>осталось</small></div>
@@ -498,7 +499,7 @@ function dailyCard() {
     </div>
     <div class="daily-actions">
       ${lv || freshOf(levelWords('mine')).length ? `<button class="btn btn-green btn-wide" data-act="learn-main">${done ? 'Ещё новые слова' : 'Учить новые слова'}</button>` : ''}
-      ${due ? `<button class="btn btn-blue-ghost btn-wide" data-act="deck-quiz" data-deck="due">Повторить · ${due}</button>` : ''}
+      ${due ? `<button class="btn btn-blue-ghost btn-wide" data-act="review-due">Повторить · ${due}</button>` : ''}
     </div>
     ${lv ? `<p class="daily-note">Случайные слова: ${levelName(lv).toLowerCase()} · ${lv}</p>` : ''}
   </section>`;
@@ -557,7 +558,7 @@ function consolidateCard(list = learningWords(), act = 'consolidate', kind = 'wo
 }
 
 function renderLearn() {
-  const custom = levelWords('mine'), due = dueIds().length;
+  const custom = levelWords('mine');
   return `<div class="mobile-only">${statsBar()}${dailyCard()}</div>
     ${flowCard()}
     ${consolidateCard()}
@@ -566,10 +567,6 @@ function renderLearn() {
     <div class="level-grid">
       ${LANGS[S.lang].levels.map((lv) => levelCard(lv, levelName(lv), lv, levelWords(lv), LEVEL_COLOR[lv])).join('')}
       ${custom.length ? levelCard('mine', 'Мои слова', 'свои', custom, 'pink') : ''}
-    </div>
-    <div class="quick-row">
-      <a class="quick" href="#/cats">${ICON.cats}<span><b>Категории</b><small>Учи слова по темам</small></span></a>
-      <a class="quick" href="#/review">${ICON.repeat}<span><b>Повторение</b><small>${due ? `${words(due)} пора повторить` : 'Прогони старые слова'}</small></span></a>
     </div>`;
 }
 
@@ -582,7 +579,7 @@ const catColor = (id) => UNIT_COLORS[Math.max(0, catList().findIndex(([c]) => c.
 function renderCats(arg) {
   if (arg && D().catMap.has(arg)) return renderCat(arg);
   const c = counts();
-  return `<header class="page-head"><h1>Категории</h1><button class="btn btn-blue btn-sm" data-act="add-word">${IC.plus}<span>Своё слово</span></button></header>
+  return `<header class="page-head"><h1>Слова</h1><button class="btn btn-blue btn-sm" data-act="add-word">${IC.plus}<span>Своё слово</span></button></header>
     <div class="dict-stats">
       <div><b class="c-green">${c.learned}</b><small>выучено</small></div>
       <div><b class="c-orange">${c.learning}</b><small>закрепляю</small></div>
@@ -1151,7 +1148,7 @@ function phraseBuildView(st, w) {
     <div class="build-answer ${a ? (a.ok ? 'right' : 'wrong') : ''}">${st.picked.map((i) => `<button class="tile" data-act="tile-back" data-i="${i}" ${a ? 'disabled' : ''}>${esc(st.bank[i].text)}</button>`).join('')}</div>
     <div class="build-bank">${st.bank.map((b) => { const used = st.picked.includes(b.i); return `<button class="tile ${used ? 'used' : ''}" data-act="tile" data-i="${b.i}" ${used || a ? 'disabled' : ''}>${esc(b.text)}</button>`; }).join('')}</div>`;
 }
-const phraseRow = (x) => `<div class="phrase-row" data-act="say" data-id="${esc(x.id)}">
+const phraseRow = (x) => `<div class="phrase-row" data-act="word" data-id="${esc(x.id)}">
   ${say(x.id, 'say-sm')}
   <div class="pr-main"><b>${esc(x.w)}</b><span>${esc(x.t)}</span>${x.note ? `<small>${esc(x.note)}</small>` : ''}</div>
   ${statusMark(x.id)}</div>`;
@@ -1279,7 +1276,7 @@ function renderVerbs() {
       <button class="btn btn-blue" data-act="verbs-review" ${c.learned + c.learning ? '' : 'disabled'}>${due ? `Повторить · ${due}` : 'Прогнать выученные'}</button>
     </div>
     <div class="tabs-line">${[['1', 'Самые нужные'], ['2', 'Остальные'], ['all', 'Все']].map(([id, label]) => `<button class="tl ${tab === id ? 'on' : ''}" data-act="verbs-tab" data-tab="${id}">${label}</button>`).join('')}</div>
-    <div class="verb-list">${list.map((v) => { const st = status(v.id); return `<div class="verb-row">
+    <div class="verb-list">${list.map((v) => { const st = status(v.id); return `<div class="verb-row" data-act="word" data-id="${esc(v.id)}">
       ${say(v.id, 'say-sm')}
       <div class="vr-forms"><b>${esc(v.v1)}</b><span>${esc(v.v2)}</span><span>${esc(v.v3)}</span></div>
       <div class="vr-tr">${esc(v.t)}</div>
@@ -1363,43 +1360,9 @@ afterRender.cats = () => {
 // ---------- повторение и карточки ----------
 let cards = null;
 let cardDir = 'front';
-function reviewDecks() {
-  const all = LP().words, t = today(), main = mainLevel();
-  const by = (fn) => D().words.filter(fn).map((w) => w.id);
-  return [
-    ['learned', ICON.book, 'Все выученные', 'Случайные слова из всего, что знаешь', by((w) => status(w.id) !== 'new')],
-    ['hard', ICON.target, 'Трудные слова', 'Где ты ошибался чаще всего', by((w) => (all[w.id]?.bad || 0) > 0).sort((a, b) => all[b].bad - all[a].bad)],
-    ['recent', ICON.words, 'Недавно выученные', 'За последние 7 дней', by((w) => (all[w.id]?.first ?? -99) >= t - 7)],
-    ['learning', ICON.repeat, 'Ещё не закрепились', 'Слова в процессе изучения', by((w) => status(w.id) === 'learning')],
-    ['star', ICON.cards, 'Избранное', 'Слова со звёздочкой', by((w) => all[w.id]?.st)],
-    ...(hasPhrases() ? [['phrases', ICON.phrases, 'Фразы', 'Выученные устойчивые выражения', D().phrases.filter((x) => status(x.id) !== 'new').map((x) => x.id)]] : []),
-    ['sift', ICON.cats, 'Проверь новые слова', 'Знаешь — свайп вправо, и слово не попадёт в уроки', main ? shuffle(freshOf(levelWords(main))).slice(0, 30) : []],
-  ];
-}
-const deckIds = (id) => (id === 'due' ? dueIds() : reviewDecks().find((d) => d[0] === id)?.[4] || []);
-const dirToggle = () => `<div class="seg2"><button class="${cardDir === 'front' ? 'on' : ''}" data-act="dir" data-dir="front">${S.lang.toUpperCase()} → RU</button><button class="${cardDir === 'back' ? 'on' : ''}" data-act="dir" data-dir="back">RU → ${S.lang.toUpperCase()}</button></div>`;
-function renderReview() {
-  const due = dueIds().length;
-  return `<header class="page-head"><h1>Повторение</h1>${dirToggle()}</header>
-    <section class="due-card">
-      ${cat(due ? 'think' : 'happy', 72)}
-      <div class="dc-txt"><b>${due ? `Пора повторить: ${words(due)}` : 'На сегодня всё повторено'}</b><small>${due ? 'Эти слова начинают забываться' : 'Можно прогнать старые слова ниже'}</small></div>
-      ${due ? `<div class="dc-actions"><button class="btn btn-green" data-act="deck-quiz" data-deck="due">Квиз</button><button class="btn btn-ghost" data-act="deck-cards" data-deck="due">Карточки</button></div>` : ''}
-    </section>
-    <h2 class="h2">Прогнать слова</h2>
-    <div class="deck-list">${reviewDecks().map(([id, icon, name, sub, ids]) => `
-      <div class="deck ${ids.length ? '' : 'off'}">
-        <span class="deck-ic">${icon}</span>
-        <span class="deck-txt"><b>${name} <span class="deck-n">${ids.length}</span></b><small>${sub}</small></span>
-        <span class="deck-btns">
-          ${id !== 'sift' ? `<button class="btn btn-sm btn-blue" data-act="deck-quiz" data-deck="${id}" ${ids.length ? '' : 'disabled'}>Квиз</button>` : ''}
-          ${id !== 'phrases' ? `<button class="btn btn-sm btn-ghost" data-act="deck-cards" data-deck="${id}" ${ids.length ? '' : 'disabled'}>Карточки</button>` : ''}
-        </span>
-      </div>`).join('')}</div>`;
-}
-function startCards(ids, kind, back = '#/review') {
+function startCards(ids, kind, back = '#/cats') {
   if (!ids.length) return toast('Здесь пока нет слов');
-  const list = kind === 'sift' ? ids.slice(0, 40) : shuffle(ids.slice()).slice(0, 30);
+  const list = shuffle(ids.slice()).slice(0, 30);
   cards = { ids: list, i: 0, flipped: false, know: [], again: [], kind, back };
   go('#/cards');
 }
@@ -1437,6 +1400,7 @@ function renderCardSession() {
         <button class="icon-btn" data-act="cards-exit">${IC.close}</button>
         <div class="progress"><i style="width:${Math.max(3, (c.i / c.ids.length) * 100)}%"></i></div>
         <span class="counter">${c.i + 1}/${c.ids.length}</span>
+        <button class="dir-btn" data-act="dir" data-dir="${cardDir === 'front' ? 'back' : 'front'}" aria-label="Сменить направление перевода">${cardDir === 'front' ? `${S.lang.toUpperCase()} → RU` : `RU → ${S.lang.toUpperCase()}`}</button>
       </header>
       <section class="deck-stage">
         <div class="swipe-tag left">Ещё раз</div><div class="swipe-tag right">Знаю</div>
@@ -1446,7 +1410,7 @@ function renderCardSession() {
         </div>
       </section>
       <footer class="lesson-foot"><div class="foot-in">
-        <button class="btn btn-red-ghost" data-act="card-grade" data-ok="0">${c.kind === 'sift' ? 'Не знаю' : 'Ещё раз'}</button>
+        <button class="btn btn-red-ghost" data-act="card-grade" data-ok="0">Ещё раз</button>
         <button class="btn btn-green" data-act="card-grade" data-ok="1">Знаю</button>
       </div></footer>
     </main>`;
@@ -1579,22 +1543,24 @@ function closeSheet() {
   setTimeout(() => { if (!sheetRoot.classList.contains('open')) sheetRoot.innerHTML = ''; }, 220);
 }
 function wordSheet(id) {
-  const w = W(id);
+  const w = anyWord(id);
   if (!w) return;
   const r = rec(id), st = status(id);
   const next = r?.s ? (r.due <= today() ? 'сегодня' : `через ${days(r.due - today())}`) : '';
+  const about = w.verb ? 'Неправильный глагол' : w.phrase ? D().phCats.find((c) => c.id === w.cat)?.name || 'Фраза' : catName(w);
   openSheet(`
     <div class="ws">
-      <div class="ws-top"><span class="st-pill st-${st}">${STATUS_NAME[st]}</span>${w.lvl ? `<span class="lvl">${w.lvl}</span>` : ''}<span class="ws-cat">${esc(catName(w))}</span>
-        <button class="star-btn ${r?.st ? 'on' : ''}" data-act="star" data-id="${esc(id)}" aria-label="В избранное">${IC.star}</button></div>
+      <div class="ws-top"><span class="st-pill st-${st}">${STATUS_NAME[st]}</span>${w.lvl ? `<span class="lvl">${w.lvl}</span>` : ''}<span class="ws-cat">${esc(about)}</span>
+        ${w.verb || w.phrase ? '' : `<button class="star-btn ${r?.st ? 'on' : ''}" data-act="star" data-id="${esc(id)}" aria-label="В избранное">${IC.star}</button>`}</div>
       <div class="ws-word">${say(w.id, 'say-lg')}<div><h2>${esc(w.w)}</h2>${w.ipa || POS_RU[w.pos] ? `<span class="ws-meta">${esc(w.ipa || '')} ${POS_RU[w.pos] ? `<span class="pos">${POS_RU[w.pos]}</span>` : ''}</span>` : ''}</div></div>
       <div class="ws-tr">${esc(w.t)}</div>
+      ${w.note ? `<p class="ws-note">${esc(w.note)}</p>` : ''}
       ${w.ex ? `<div class="example">${say(w.id, 'say-sm', true)}<div><p>${esc(w.ex)}</p>${w.exr ? `<small>${esc(w.exr)}</small>` : ''}</div></div>` : ''}
       <label class="assoc"><span>Моя ассоциация</span>
         <textarea data-assoc="${esc(id)}" rows="3" placeholder="Картинка в голове, созвучие, история — всё, что поможет вспомнить">${esc(r?.as || '')}</textarea></label>
       ${r?.n ? `<p class="ws-stat">Ответов: ${r.ok || 0} верно · ${r.bad || 0} с ошибкой${next ? ` · повторение ${next}` : ''}</p>` : ''}
       <div class="ws-actions">
-        ${st !== 'learned' ? `<button class="btn btn-ghost btn-wide" data-act="know" data-id="${esc(id)}">Я знаю это слово</button>` : `<button class="btn btn-ghost btn-wide" data-act="reset-word" data-id="${esc(id)}">Учить заново</button>`}
+        ${st !== 'learned' ? `<button class="btn btn-ghost btn-wide" data-act="know" data-id="${esc(id)}">Я уже знаю ${w.verb ? 'этот глагол' : w.phrase ? 'эту фразу' : 'это слово'}</button>` : `<button class="btn btn-ghost btn-wide" data-act="reset-word" data-id="${esc(id)}">Учить заново</button>`}
         ${w.custom ? `<button class="btn btn-ghost btn-wide" data-act="edit-word" data-id="${esc(id)}">Изменить</button>` : ''}
       </div>
     </div>`);
@@ -2051,13 +2017,7 @@ const actions = {
     startLesson({ reviewIds: shuffle(ids).slice(0, 15), practice: true });
   },
   'cat-cards': (el) => startCards(D().words.filter((w) => w.cat === el.dataset.cat).map((w) => w.id), 'cat', `#/cats/${el.dataset.cat}`),
-  'deck-quiz': (el) => {
-    const ids = deckIds(el.dataset.deck);
-    if (el.dataset.deck === 'phrases') return startPhraseLesson([], shuffle(ids).slice(0, 10), '#/review');
-    if (el.dataset.deck === 'learning') return startConsolidate(ids);
-    startLesson({ reviewIds: shuffle(el.dataset.deck === 'hard' ? ids.slice(0, 15) : ids.slice()).slice(0, 15), practice: true });
-  },
-  'deck-cards': (el) => startCards(deckIds(el.dataset.deck), el.dataset.deck === 'sift' ? 'sift' : 'deck'),
+  'review-due': () => startLesson({ reviewIds: shuffle(dueIds()).slice(0, 15), practice: true }),
   word: (el) => wordSheet(el.dataset.id),
   'add-word': () => wordForm(),
   'edit-word': (el) => wordForm(el.dataset.id),
@@ -2076,7 +2036,7 @@ const actions = {
   'close-sheet': closeSheet,
   star: (el) => { const r = rec(el.dataset.id, true); r.st = !r.st; save(); el.classList.toggle('on', r.st); },
   know: (el) => { markKnown(el.dataset.id); save(); closeSheet(); toast('Отмечено как изученное'); render(); },
-  'reset-word': (el) => { resetWord(el.dataset.id); save(); closeSheet(); toast('Слово вернётся в уроки'); render(); },
+  'reset-word': (el) => { resetWord(el.dataset.id); save(); closeSheet(); toast('Вернётся в уроки'); render(); },
   'verbs-tab': (el) => { vv.tab = el.dataset.tab; render(); },
   'cq-start': (el) => startQuiz('topic', el.dataset.id),
   'cq-place': (el) => startQuiz('place', el.dataset.level),
@@ -2113,8 +2073,8 @@ const actions = {
   'more-rows': () => { wv.limit += 200; $('#wlist').innerHTML = listHTML(); },
   dir: (el) => { cardDir = el.dataset.dir; render(); },
   'card-grade': (el) => gradeCard(el.dataset.ok === '1'),
-  'cards-again': () => startCards(cards.again, cards.kind === 'sift' ? 'sift' : 'again', cards.back),
-  'cards-exit': () => { const back = cards?.back || '#/review'; cards = null; go(back); },
+  'cards-again': () => startCards(cards.again, 'again', cards.back),
+  'cards-exit': () => { const back = cards?.back || '#/cats'; cards = null; go(back); },
   quit: () => { if (lesson.total && !confirm('Закончить урок? Пройденное сохранится.')) return; const back = lesson.back; lesson = null; go(back); },
   'end-next': () => { const back = lesson.back; lesson = null; go(back); },
   'intro-next': () => { introduce(step().id); lesson.xp += 3; addXP(3); save(); nextStep(); },
