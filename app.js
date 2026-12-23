@@ -84,23 +84,23 @@ const D = () => DB[S.lang];
 
 async function loadLang(lang) {
   if (DB[lang]) return DB[lang];
-  const res = await fetch(`data/${lang}.json?v=4`);
+  const res = await fetch(`data/${lang}.json?v=5`);
   if (!res.ok) throw new Error(`data/${lang}.json: ${res.status}`);
   const data = await res.json();
   DB[lang] = {
     cats: data.cats.map(([id, name]) => ({ id, name })),
-    base: data.words.map(([id, w, ipa, pos, t, lvl, cat, ex, exr]) => ({ id, w, ipa, pos, t, lvl, cat, ex, exr, audio: true })),
+    base: data.words.map(([id, w, ipa, pos, t, lvl, cat, ex, exr, col, note]) => ({ id, w, ipa, pos, t, lvl, cat, ex, exr, col, note, audio: true })),
   };
   indexLang(lang);
   if (lang === 'en') {
     try {
-      const v = await (await fetch('data/verbs-en.json?v=1')).json();
+      const v = await (await fetch('data/verbs-en.json?v=2')).json();
       DB[lang].verbs = v.verbs.map(([id, v1, v2, v3, t, tier]) => ({ id, v1, v2, v3, t, tier, w: `${v1} – ${v2} – ${v3}`, src: `audio/en/verbs/${id}.mp3`, audio: true, verb: true }));
       DB[lang].vbById = new Map(DB[lang].verbs.map((v) => [v.id, v]));
     } catch {}
   }
   try {
-    const ph = await (await fetch(`data/phrases-${lang}.json?v=1`)).json();
+    const ph = await (await fetch(`data/phrases-${lang}.json?v=2`)).json();
     DB[lang].phCats = ph.cats.map(([id, name]) => ({ id, name }));
     DB[lang].phrases = ph.items.map(([id, p, t, note, cat, lvl]) => ({ id, w: p, t, note, cat, lvl, src: `audio/${lang}/phrases/${id}.mp3`, audio: true, phrase: true }));
     DB[lang].phById = new Map(DB[lang].phrases.map((x) => [x.id, x]));
@@ -297,9 +297,63 @@ function checkTyped(input, w) {
   if (v.length >= 4 && list.some((a) => lev(stripAcc(a), stripAcc(v)) <= 1)) return 'typo';
   return 'wrong';
 }
-// варианты ответа: та же часть речи, по возможности та же тема, без одинаковых
+// ---------- значения: главное, остальные, близкие слова ----------
+// «говорить (кому-то), рассказывать» → ['говорить (кому-то)', 'рассказывать']; запятые внутри скобок не делят
+const senses = (t) => String(t || '').split(/[,;](?![^(]*\))/).map((x) => x.trim()).filter(Boolean);
+const senseKeys = (w) => (S.lang === 'ru' ? [norm(w.t)] : senses(w.t).map((x) => norm(x.replace(/\([^)]*\)/g, ' '))).filter(Boolean));
+function sameMeaning(a, b) {
+  const keys = new Set(senseKeys(a));
+  return senseKeys(b).some((k) => keys.has(k));
+}
+// слова с тем же переводом: их нельзя давать в неверные варианты и нельзя считать грубой ошибкой
+function nearWords(w, n = 4) {
+  if (S.lang === 'ru' || !w.t) return [];
+  return D().words.filter((x) => x.id !== w.id && x.t && norm(x.w) !== norm(w.w) && (!w.pos || !x.pos || x.pos === w.pos) && sameMeaning(w, x))
+    .sort((a, b) => (senseKeys(b)[0] === senseKeys(w)[0]) - (senseKeys(a)[0] === senseKeys(w)[0]) || String(a.lvl).localeCompare(String(b.lvl))).slice(0, n);
+}
+// главное значение крупно, остальные строкой ниже
+function meaning(t) {
+  const [main, ...rest] = S.lang === 'ru' ? [t] : senses(t);
+  return `${esc(main)}${rest.length ? `<small class="also">${esc(rest.join(', '))}</small>` : ''}`;
+}
+const pairs = (col) => String(col || '').split(';').map((x) => x.split(' — ')).filter((x) => x.length === 2 && x[0].trim()).map((x) => x.map((y) => y.trim()));
+function usage(w) {
+  const list = pairs(w.col);
+  return (list.length ? `<dl class="col">${list.map(([a, b]) => `<div><dt lang="${S.lang}">${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl>` : '') +
+    (w.note && !w.phrase ? `<p class="w-note">${esc(w.note)}</p>` : '');
+}
+// слово внутри своего примера: { before, form, after }
+function gapOf(w) {
+  if (S.lang === 'ru' || !w?.ex || !w.exr || w.verb || w.phrase) return null;
+  const base = norm(w.w).replace(/^(el|la|los|las|un|una) /, '');
+  if (/[\/,]/.test(w.w) || !base) return null;
+  const forms = [base];
+  if (S.lang === 'en' && !base.includes(' ')) {
+    const stem = base.replace(/e$/, ''), y = base.replace(/y$/, 'i'), twice = base + base.slice(-1);
+    forms.push(`${base}s`, `${base}es`, `${y}es`, `${base}d`, `${base}ed`, `${stem}ed`, `${y}ed`, `${twice}ed`, `${base}ing`, `${stem}ing`, `${twice}ing`);
+    if (w.pos === 'adj') forms.push(`${base}er`, `${base}est`, `${stem}er`, `${stem}est`, `${y}er`, `${y}est`, `${twice}er`, `${twice}est`);
+    const v = w.pos === 'v' && (D().verbs || []).find((x) => x.v1 === base);
+    if (v) forms.push(...`${v.v2}/${v.v3}`.split('/'));
+  } else if (S.lang === 'es') forms.push(`${base}s`, `${base}es`, base.replace(/o$/, 'a'), base.replace(/o$/, 'os'), base.replace(/o$/, 'as'));
+  const text = w.ex.replace(/[’`]/g, "'");
+  for (const f of forms) {
+    const m = new RegExp(`(^|[^\\p{L}'])(${f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})(?![\\p{L}'])`, 'iu').exec(text);
+    if (m) { const at = m.index + m[1].length; return { before: w.ex.slice(0, at), form: w.ex.slice(at, at + m[2].length), after: w.ex.slice(at + m[2].length), base }; }
+  }
+  return null;
+}
+const canBuild = (w) => { if (S.lang === 'ru' || !w?.ex || !w.exr) return false; const n = phraseTokens(w.ex).length; return n >= 3 && n <= 9; };
+// упражнение подходит слову? если нет — запасное
+function fit(type, id, spare = 'reverse') {
+  const w = W(id);
+  if (type === 'gap') return gapOf(w) ? type : spare;
+  if (type === 'sbuild') return canBuild(w) ? type : spare;
+  return type;
+}
+
+// варианты ответа: та же часть речи, по возможности та же тема, без одинаковых и без слов с тем же значением
 function distractors(w, field, n = 3) {
-  const all = D().words.filter((x) => x.id !== w.id && x[field] && norm(x[field]) !== norm(w[field]));
+  const all = D().words.filter((x) => x.id !== w.id && x[field] && norm(x[field]) !== norm(w[field]) && norm(x.w) !== norm(w.w) && !sameMeaning(w, x));
   const seen = new Set([norm(w[field])]);
   const take = (list) => {
     const out = [];
@@ -532,8 +586,8 @@ const statusMark = (id) => { const st = status(id); return st === 'learning' ? `
 const dots = (id) => { const n = strength(id); return `<span class="dots">${[0, 1, 2].map((i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span>`; };
 function consolidateType(id) {
   const n = strength(id);
-  if (n >= 2) return 'type';                       // последний шаг — вспомнить и написать самому
-  return pick(n === 1 ? ['reverse', 'listen', 'type'] : ['choice', 'reverse', 'listen']);
+  if (n >= 2) return fit(pick(['type', 'gap']), id, 'type');   // последний шаг — вспомнить и написать самому
+  return fit(pick(n === 1 ? ['reverse', 'listen', 'gap', 'sbuild'] : ['choice', 'reverse', 'listen', 'sbuild']), id);
 }
 function startConsolidate(pool) {
   const list = (pool || learningWords().map((w) => w.id)).filter((id) => status(id) === 'learning');
@@ -620,7 +674,7 @@ function startLesson({ newIds = [], reviewIds = [], practice = false } = {}) {
   const steps = [], later = [];
   newIds.forEach((id, i) => {
     steps.push({ t: 'intro', id }, { t: 'choice', id });
-    later.push({ t: i % 2 ? 'listen' : 'reverse', id });
+    later.push({ t: fit(['sbuild', 'gap', 'reverse'][i % 3], id), id });
   });
   for (const id of reviewIds) later.push({ t: reviewType(id), id });
   steps.push(...shuffle(later));
@@ -631,7 +685,7 @@ function startLesson({ newIds = [], reviewIds = [], practice = false } = {}) {
 }
 function reviewType(id) {
   const s = rec(id)?.s || 1;
-  return pick(s <= 2 ? ['choice', 'reverse', 'listen'] : ['type', 'type', 'reverse', 'listen']);
+  return fit(pick(s <= 2 ? ['choice', 'reverse', 'listen', 'sbuild'] : ['type', 'gap', 'sbuild', 'listen']), id, s <= 2 ? 'reverse' : 'type');
 }
 const step = () => lesson.steps[lesson.i];
 
@@ -650,7 +704,9 @@ function renderLesson() {
   else if (st.t === 'vforms') body = verbFormsView(w);
   else if (st.t === 'intro') body = introView(w);
   else if (st.t === 'match') body = matchView(st);
-  else if (st.t === 'type') body = typeView(w);
+  else if (st.t === 'type') body = typeView(st, w);
+  else if (st.t === 'gap') body = gapView(st, w);
+  else if (st.t === 'sbuild') body = phraseBuildView(st, w);
   else body = choiceView(st, w);
   app.innerHTML = `
     <main class="lesson">
@@ -667,7 +723,7 @@ function renderLesson() {
     else if (st.t === 'listen') speak(w);
     else if (st.t === 'choice' && S.settings.autoplay) speak(w);
   }
-  if (st.t === 'type' && !lesson.answered) $('#typed')?.focus();
+  if (['type', 'gap'].includes(st.t) && !lesson.answered) $('#typed')?.focus();
   if (st.t === 'vforms' && !lesson.answered) $('#f2')?.focus();
 }
 
@@ -682,7 +738,8 @@ function introView(w) {
       </div>
     </div>
     <div class="intro-card">
-      <div class="intro-tr">${esc(w.t)}</div>
+      <div class="intro-tr">${meaning(w.t)}</div>
+      ${usage(w)}
       ${w.ex ? `<div class="example">${say(w.id, 'say-sm', true)}<div><p>${esc(w.ex)}</p>${w.exr ? `<small>${esc(w.exr)}</small>` : ''}</div></div>` : ''}
       <label class="assoc"><span>Ассоциация, чтобы запомнить</span>
         <textarea data-assoc="${esc(w.id)}" rows="2" placeholder="Например: ${esc(LANGS[S.lang].tip)}">${esc(r?.as || '')}</textarea></label>
@@ -695,7 +752,7 @@ function choiceView(st, w) {
   if (st.t === 'choice') prompt = `<h1 class="ex-title">${ask('choice') || 'Выбери перевод'}</h1>
     <div class="speaker-row">${cat('idle', 96)}<div class="bubble bubble-word"><div class="bw-line">${say(w.id, 'say-lg')}<span class="bw-word">${esc(w.w)}</span></div></div></div>`;
   else if (st.t === 'reverse') prompt = `<h1 class="ex-title">${ask('reverse') || `Как сказать ${LANGS[S.lang].in}?`}</h1>
-    <div class="speaker-row">${cat('think', 96)}<div class="bubble bubble-word"><span class="bw-word ru">${esc(w.t)}</span></div></div>`;
+    <div class="speaker-row">${cat('think', 96)}<div class="bubble bubble-word"><span class="bw-word ru">${meaning(w.t)}</span></div></div>`;
   else prompt = `<h1 class="ex-title">Что ты слышишь?</h1>
     <div class="listen-row"><button class="listen-btn" data-act="say" data-id="${esc(w.id)}">${IC.speaker}</button><button class="listen-btn slow" data-act="say-slow" data-id="${esc(w.id)}" aria-label="Медленно"><small>0.8×</small></button></div>`;
   const a = lesson.answered;
@@ -707,22 +764,40 @@ function choiceView(st, w) {
       return `<button class="choice ${cls}" data-act="pick" data-id="${esc(id)}" ${a ? 'disabled' : ''}><kbd>${i + 1}</kbd><span>${esc(reverse ? x.w : x.t)}</span></button>`;
     }).join('')}</div>`;
 }
-function typeView(w) {
+const nearView = (st) => (st.near && !lesson.answered ? `<p class="near" role="status">${esc(st.near)}</p>` : '');
+function typeView(st, w) {
   const a = lesson.answered;
   return `
     <h1 class="ex-title">${ask('type') || `Напиши ${LANGS[S.lang].in}`}</h1>
-    <div class="speaker-row">${cat('think', 96)}<div class="bubble bubble-word"><span class="bw-word ru">${esc(w.t)}</span>${w.exr ? `<small class="bw-hint">${esc(w.exr)}</small>` : ''}</div></div>
+    <div class="speaker-row">${cat('think', 96)}<div class="bubble bubble-word"><span class="bw-word ru">${meaning(w.t)}</span>${w.exr ? `<small class="bw-hint">${esc(w.exr)}</small>` : ''}</div></div>
     <form class="type-form" data-form="type">
       <textarea id="typed" class="type-input" rows="2" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"
         lang="${S.lang}" placeholder="Напиши ответ" ${a ? 'disabled' : ''}>${esc(a?.typed || '')}</textarea>
-      ${S.lang === 'es' && !a ? `<div class="accents">${'áéíóúñü'.split('').map((ch) => `<button type="button" data-act="accent" data-ch="${ch}">${ch}</button>`).join('')}</div>` : ''}
+      ${nearView(st)}
+      ${S.lang === 'es' && !a ? accentRow() : ''}
+      ${!a ? '<button type="button" class="link-btn" data-act="hint">Подсказка — первая буква</button>' : ''}
+    </form>`;
+}
+const accentRow = () => `<div class="accents">${'áéíóúñü'.split('').map((ch) => `<button type="button" data-act="accent" data-ch="${ch}">${ch}</button>`).join('')}</div>`;
+// слово в живом предложении: русский перевод сверху, в английской фразе пропуск
+function gapView(st, w) {
+  const g = (st.gap ||= gapOf(w)), a = lesson.answered;
+  const field = `<input id="typed" class="gap-input" style="width:${Math.max(5, g.form.length + 3)}ch" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" lang="${S.lang}" aria-label="Пропущенное слово">`;
+  return `
+    <h1 class="ex-title">Впиши слово в предложение</h1>
+    <div class="speaker-row">${cat('think', 96)}<div class="bubble bubble-word"><span class="bw-word ru">${esc(w.exr)}</span></div></div>
+    <form class="type-form" data-form="type">
+      <p class="gap-line" lang="${S.lang}">${esc(g.before)}${a ? `<b class="gap-word ${a.ok ? 'ok' : 'bad'}">${esc(g.form)}</b>` : field}${esc(g.after)}</p>
+      <p class="gap-means">${esc(w.t)}</p>
+      ${nearView(st)}
+      ${S.lang === 'es' && !a ? accentRow() : ''}
       ${!a ? '<button type="button" class="link-btn" data-act="hint">Подсказка — первая буква</button>' : ''}
     </form>`;
 }
 function matchView(st) {
   if (!st.left) {
     const seen = new Set();
-    st.left = shuffle(st.ids.filter((id) => { const w = W(id); if (!w || seen.has(norm(w.t)) || seen.has(norm(w.w))) return false; seen.add(norm(w.t)); seen.add(norm(w.w)); return true; }));
+    st.left = shuffle(st.ids.filter((id) => { const w = W(id); if (!w) return false; const keys = [...senseKeys(w), norm(w.w)]; if (keys.some((k) => seen.has(k))) return false; keys.forEach((k) => seen.add(k)); return true; }));
     st.right = shuffle(st.left.slice());
     st.done = [];
     st.sel = null;
@@ -745,7 +820,7 @@ function footerView(st, w) {
   if (st.t === 'match') return `<footer class="lesson-foot"><div class="foot-in">
     <span></span><button class="btn btn-green" data-act="next" ${st.done?.length >= st.left?.length ? '' : 'disabled'}>Дальше</button></div></footer>`;
   if (!a) {
-    const ready = st.t === 'type' || st.t === 'vforms' || (st.t === 'pbuild' ? st.picked?.length : lesson.sel);
+    const ready = st.t === 'type' || st.t === 'gap' || st.t === 'vforms' || (st.t === 'pbuild' || st.t === 'sbuild' ? st.picked?.length : lesson.sel);
     return `<footer class="lesson-foot"><div class="foot-in">
       <button class="btn btn-ghost" data-act="skip">Не знаю</button>
       <button class="btn btn-green" data-act="check" ${ready ? '' : 'disabled'}>Проверить</button></div></footer>`;
@@ -755,12 +830,19 @@ function footerView(st, w) {
     <div class="fb">
       <span class="fb-icon">${a.ok ? IC.check : IC.close}</span>
       <div><b>${title}</b>
-        ${!a.ok || a.note ? `<p>${esc(w.w)} — ${esc(w.t)}</p>` : ''}
-        ${!a.ok && w.ex ? `<small>${esc(w.ex)}</small>` : ''}</div>
+        ${st.t === 'sbuild' ? `<p>${esc(w.ex)}</p>` : !a.ok || a.note ? `<p>${esc(w.w)} — ${esc(w.t)}</p>` : ''}
+        ${!a.ok && st.t !== 'sbuild' && w.ex ? `<small>${esc(w.ex)}</small>` : ''}
+        ${mixUp(st, w)}</div>
     </div>
     <button class="btn ${a.ok ? 'btn-green' : 'btn-red'}" data-act="next">${a.ok ? 'Дальше' : 'Понятно'}</button></div></footer>`;
 }
 
+// после ошибки: что на самом деле значит выбранное слово и чем отличается нужное
+function mixUp(st, w) {
+  if (lesson.answered.ok || st.verb || st.phrase) return '';
+  const other = lesson.sel && lesson.sel !== w.id ? W(lesson.sel) : null;
+  return (other ? `<small>${esc(other.w)} — это ${esc(other.t)}</small>` : '') + (w.note ? `<small>${esc(w.note)}</small>` : '');
+}
 function answer(ok, extra = {}) {
   const st = step(), id = st.id;
   lesson.answered = { ok, ...extra };
@@ -789,14 +871,26 @@ function answer(ok, extra = {}) {
   save();
   sfx(ok ? 'ok' : 'bad');
   renderLesson();
-  if (st.t !== 'listen') speak(anyWord(id));
+  if (st.t === 'gap' || st.t === 'sbuild') speak(W(id), true);
+  else if (st.t !== 'listen') speak(anyWord(id));
+}
+// написан настоящий синоним: не ошибка, просим нужное слово
+function nearMiss(st, w, typed) {
+  const v = norm(typed);
+  const x = D().words.find((o) => o.id !== w.id && norm(o.w) !== norm(w.w) && answers(o).includes(v) && sameMeaning(w, o));
+  if (!x || st.nearSaid === x.id) return false;
+  st.nearSaid = x.id;
+  const target = st.t === 'gap' ? st.gap.form : answers(w)[0];
+  st.near = `«${x.w}» тоже так переводится, но здесь другое слово: на «${target[0]}», букв: ${target.replace(/[^\p{L}]/gu, '').length}`;
+  renderLesson();
+  return true;
 }
 function checkAnswer() {
   const st = step();
   if (!st || lesson.answered) return;
   if (st.t === 'vchoice') { if (lesson.sel != null) answer(lesson.sel === String(st.correct)); return; }
   if (st.t === 'pchoice' || st.t === 'preverse') { if (lesson.sel) answer(lesson.sel === st.id); return; }
-  if (st.t === 'pbuild') {
+  if (st.t === 'pbuild' || st.t === 'sbuild') {
     if (!st.picked.length) return;
     const got = st.picked.map((i) => st.bank[i].text.toLowerCase()).join(' ');
     return answer(got === st.target.map((x) => x.toLowerCase()).join(' '));
@@ -808,9 +902,20 @@ function checkAnswer() {
     return answer(ok2 && ok3, { f2, f3, ok2, ok3 });
   }
   const w = W(st.id);
+  if (st.t === 'gap') {
+    const typed = $('#typed').value, v = norm(typed), form = norm(st.gap.form);
+    if (!v) return;
+    if (v === form) return answer(true, { typed });
+    if (stripAcc(v) === stripAcc(form)) return answer(true, { typed, note: 'Почти! Обрати внимание на ударение' });
+    if (v === st.gap.base) return answer(true, { typed, note: `Слово верное, но здесь нужна форма «${st.gap.form}»` });
+    if (nearMiss(st, w, typed)) return;
+    if (v.length >= 4 && lev(stripAcc(form), stripAcc(v)) <= 1) return answer(true, { typed, note: 'Почти! Небольшая опечатка' });
+    return answer(false, { typed });
+  }
   if (st.t === 'type') {
     const typed = $('#typed').value, res = checkTyped(typed, w);
     if (res === 'empty') return;
+    if (res === 'wrong' && nearMiss(st, w, typed)) return;
     const note = res === 'accent' ? 'Почти! Обрати внимание на ударение' : res === 'typo' ? 'Почти! Небольшая опечатка' : '';
     return answer(res !== 'wrong', { typed, note });
   }
@@ -1134,17 +1239,18 @@ function phraseChoiceView(st, w) {
     }).join('')}</div>`;
 }
 function phraseBuildView(st, w) {
+  const sentence = st.t === 'sbuild';
   if (!st.bank) {
-    st.target = phraseTokens(w.w);
+    st.target = phraseTokens(sentence ? w.ex : w.w);
     const have = new Set(st.target.map((x) => x.toLowerCase()));
-    const pool = shuffle(D().phrases.filter((x) => x.id !== w.id).flatMap((x) => phraseTokens(x.w))).filter((x) => !have.has(x.toLowerCase()));
+    const pool = shuffle((sentence ? distractors(w, 'w', 8).filter((x) => !x.w.includes(' ')) : D().phrases.filter((x) => x.id !== w.id)).flatMap((x) => phraseTokens(x.w))).filter((x) => !have.has(x.toLowerCase()));
     const extra = [...new Set(pool)].slice(0, st.target.length > 6 ? 2 : 3);
     st.bank = shuffle([...st.target, ...extra]).map((text, i) => ({ i, text }));
     st.picked = [];
   }
   const a = lesson.answered;
-  return `<h1 class="ex-title">Собери фразу</h1>
-    <div class="speaker-row">${cat('think', 96)}<div class="bubble bubble-word"><span class="bw-word ru">${esc(w.t)}</span></div></div>
+  return `<h1 class="ex-title">${sentence ? 'Переведи предложение' : 'Собери фразу'}</h1>
+    <div class="speaker-row">${cat('think', 96)}<div class="bubble bubble-word"><span class="bw-word ru">${esc(sentence ? w.exr : w.t)}</span></div></div>
     <div class="build-answer ${a ? (a.ok ? 'right' : 'wrong') : ''}">${st.picked.map((i) => `<button class="tile" data-act="tile-back" data-i="${i}" ${a ? 'disabled' : ''}>${esc(st.bank[i].text)}</button>`).join('')}</div>
     <div class="build-bank">${st.bank.map((b) => { const used = st.picked.includes(b.i); return `<button class="tile ${used ? 'used' : ''}" data-act="tile" data-i="${b.i}" ${used || a ? 'disabled' : ''}>${esc(b.text)}</button>`; }).join('')}</div>`;
 }
@@ -1387,11 +1493,12 @@ function renderCardSession() {
   const w = W(c.ids[c.i]), r = rec(w.id);
   const front = cardDir === 'front'
     ? `<div class="fc-word">${esc(w.w)}</div>${w.ipa ? `<div class="fc-meta">${esc(w.ipa)}</div>` : ''}${say(w.id, 'say-lg')}`
-    : `<div class="fc-word ru">${esc(w.t)}</div>`;
+    : `<div class="fc-word ru">${meaning(w.t)}</div>`;
   const back = `
     <div class="fc-small">${cardDir === 'front' ? esc(w.w) : ''}</div>
-    <div class="fc-word ${cardDir === 'front' ? 'ru' : ''}">${esc(cardDir === 'front' ? w.t : w.w)}</div>
+    <div class="fc-word ${cardDir === 'front' ? 'ru' : ''}">${cardDir === 'front' ? meaning(w.t) : esc(w.w)}</div>
     ${cardDir === 'back' ? say(w.id, 'say-lg') : ''}
+    ${usage(w)}
     ${w.ex ? `<div class="example">${say(w.id, 'say-sm', true)}<div><p>${esc(w.ex)}</p>${w.exr ? `<small>${esc(w.exr)}</small>` : ''}</div></div>` : ''}
     ${r?.as ? `<div class="assoc-view"><b>Ассоциация:</b> ${esc(r.as)}</div>` : ''}`;
   app.innerHTML = `
@@ -1553,9 +1660,10 @@ function wordSheet(id) {
       <div class="ws-top"><span class="st-pill st-${st}">${STATUS_NAME[st]}</span>${w.lvl ? `<span class="lvl">${w.lvl}</span>` : ''}<span class="ws-cat">${esc(about)}</span>
         ${w.verb || w.phrase ? '' : `<button class="star-btn ${r?.st ? 'on' : ''}" data-act="star" data-id="${esc(id)}" aria-label="В избранное">${IC.star}</button>`}</div>
       <div class="ws-word">${say(w.id, 'say-lg')}<div><h2>${esc(w.w)}</h2>${w.ipa || POS_RU[w.pos] ? `<span class="ws-meta">${esc(w.ipa || '')} ${POS_RU[w.pos] ? `<span class="pos">${POS_RU[w.pos]}</span>` : ''}</span>` : ''}</div></div>
-      <div class="ws-tr">${esc(w.t)}</div>
-      ${w.note ? `<p class="ws-note">${esc(w.note)}</p>` : ''}
+      <div class="ws-tr">${w.verb || w.phrase ? esc(w.t) : meaning(w.t)}</div>
+      ${w.phrase && w.note ? `<p class="ws-note">${esc(w.note)}</p>` : usage(w)}
       ${w.ex ? `<div class="example">${say(w.id, 'say-sm', true)}<div><p>${esc(w.ex)}</p>${w.exr ? `<small>${esc(w.exr)}</small>` : ''}</div></div>` : ''}
+      ${w.verb || w.phrase ? '' : nearList(w)}
       <label class="assoc"><span>Моя ассоциация</span>
         <textarea data-assoc="${esc(id)}" rows="3" placeholder="Картинка в голове, созвучие, история — всё, что поможет вспомнить">${esc(r?.as || '')}</textarea></label>
       ${r?.n ? `<p class="ws-stat">Ответов: ${r.ok || 0} верно · ${r.bad || 0} с ошибкой${next ? ` · повторение ${next}` : ''}</p>` : ''}
@@ -1564,6 +1672,27 @@ function wordSheet(id) {
         ${w.custom ? `<button class="btn btn-ghost btn-wide" data-act="edit-word" data-id="${esc(id)}">Изменить</button>` : ''}
       </div>
     </div>`);
+}
+function nearList(w) {
+  const list = nearWords(w);
+  return list.length ? `<div class="near-list"><h3>Близкие слова</h3>${list.map((x) => `<button data-act="word" data-id="${esc(x.id)}"><b>${esc(x.w)}</b><span>${esc(x.t)}</span></button>`).join('')}</div>` : '';
+}
+// своё слово: нейросеть внутри Дворца даёт точный перевод, пример и сочетания
+async function translateWord(btn) {
+  const form = btn.closest('form'), val = (k) => form.elements[k].value.trim();
+  if (!val('w')) return form.elements.w.focus();
+  btn.disabled = true;
+  btn.textContent = 'Перевожу…';
+  try {
+    const r = await window.DLANG_AI({ mode: 'word', lang: S.lang, level: 'B1', word: val('w'), mine: val('t'), example: val('ex') });
+    if (!form.isConnected) return;
+    if (!r.t) throw new Error('empty');
+    for (const k of ['w', 't', 'ex', 'exr']) if (r[k]) form.elements[k].value = r[k];
+    form.extra = { ipa: r.ipa || '', pos: POS_RU[r.pos] ? r.pos : '', col: (r.col || []).join('; '), note: r.note || '' };
+    form.querySelector('.ai-usage').innerHTML = usage(form.extra) + (r.check ? `<p class="w-note">${esc(r.check)}</p>` : '');
+    btn.textContent = 'Перевести ещё раз';
+  } catch { toast('Не получилось перевести. Попробуй ещё раз'); btn.textContent = 'Перевести и проверить'; }
+  btn.disabled = false;
 }
 function wordForm(id) {
   const w = id ? W(id) : null;
@@ -1574,6 +1703,8 @@ function wordForm(id) {
       <h2>${w ? 'Изменить слово' : 'Своё слово'}</h2>
       <label><span>Слово ${LANGS[S.lang].in}</span><input name="w" required value="${esc(w?.w || '')}" autocomplete="off" lang="${S.lang}" placeholder="${{ en: 'serendipity', es: 'la sobremesa', ru: 'обшлаг' }[S.lang]}"></label>
       <label><span>${LANGS[S.lang].tLabel || 'Перевод'}</span><input name="t" required value="${esc(w?.t || '')}" autocomplete="off" placeholder="${{ en: 'счастливая случайность', es: 'беседа за столом после еды', ru: 'отворот на конце рукава' }[S.lang]}"></label>
+      ${S.lang !== 'ru' && skillAi() ? '<button type="button" class="btn btn-ghost btn-wide" data-act="translate-word">Перевести и проверить</button>' : ''}
+      <div class="ai-usage">${w ? usage(w) : ''}</div>
       <label><span>Пример <small>— необязательно</small></span><input name="ex" value="${esc(w?.ex || '')}" autocomplete="off" lang="${S.lang}"></label>
       <label><span>Перевод примера <small>— необязательно</small></span><input name="exr" value="${esc(w?.exr || '')}" autocomplete="off"></label>
       <label><span>Ассоциация <small>— необязательно</small></span><textarea name="as" rows="2">${esc(r?.as || '')}</textarea></label>
@@ -1591,7 +1722,9 @@ function saveWordForm(form) {
   if (!val('w') || !val('t')) return;
   const lp = LP(), id = form.dataset.id || 'u' + Date.now().toString(36);
   const item = { id, w: val('w'), t: val('t'), ex: val('ex'), exr: val('exr'), cat: val('cat') || 'mine', ipa: '', pos: '', lvl: '' };
-  const i = lp.custom.findIndex((c) => c.id === id);
+  const i = lp.custom.findIndex((c) => c.id === id), had = lp.custom[i];
+  if (form.extra) Object.assign(item, form.extra);
+  else if (had && had.w === item.w) for (const k of ['ipa', 'pos', 'col', 'note']) if (had[k]) item[k] = had[k];
   if (i >= 0) lp.custom[i] = item; else lp.custom.unshift(item);
   const as = val('as');
   if (as || rec(id)) rec(id, true).as = as;
@@ -2020,6 +2153,7 @@ const actions = {
   'review-due': () => startLesson({ reviewIds: shuffle(dueIds()).slice(0, 15), practice: true }),
   word: (el) => wordSheet(el.dataset.id),
   'add-word': () => wordForm(),
+  'translate-word': translateWord,
   'edit-word': (el) => wordForm(el.dataset.id),
   'delete-word': (el) => {
     if (!confirm('Удалить слово?')) return;
@@ -2086,7 +2220,7 @@ const actions = {
   skip: () => { if (!lesson.answered) answer(false, { typed: $('#typed')?.value || '' }); },
   next: () => nextStep(),
   hint: () => {
-    const w = W(step().id), input = $('#typed'), target = w.w, cur = input.value;
+    const st = step(), w = W(st.id), input = $('#typed'), target = st.t === 'gap' ? st.gap.form : w.w, cur = input.value;
     let n = 0;
     while (n < cur.length && n < target.length && cur[n].toLowerCase() === target[n].toLowerCase()) n++;
     input.value = target.slice(0, Math.min(target.length, n + 1));

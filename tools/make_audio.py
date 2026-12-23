@@ -44,7 +44,7 @@ async def run(lang):
     out.mkdir(parents=True, exist_ok=True)
     voice, sem = VOICES[lang], asyncio.Semaphore(PARALLEL)
     jobs = []
-    for wid, w, ipa, pos, t, lvl, cat, ex, exr in data["words"]:
+    for wid, w, ipa, pos, t, lvl, cat, ex, exr, *_ in data["words"]:
         jobs.append(one(sem, voice, w, out / f"{wid}.mp3", "-5%"))
         if ex:
             jobs.append(one(sem, voice, ex, out / f"{wid}x.mp3", "-5%"))

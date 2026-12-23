@@ -91,8 +91,12 @@ def build(lang):
             if key in seen:
                 continue
             seen.add(key)
-            words.append([word_id(lang, w, pos), w, e.get("ipa", "") or "", pos, t, lvl, cat,
-                          str(e.get("ex", "")).strip(), str(e.get("exr", "")).strip()])
+            row = [word_id(lang, w, pos), w, e.get("ipa", "") or "", pos, t, lvl, cat,
+                   str(e.get("ex", "")).strip(), str(e.get("exr", "")).strip()]
+            # col — частые сочетания «make a decision — принять решение; …», note — ловушка или отличие от близкого слова
+            if e.get("col") or e.get("note"):
+                row += [str(e.get("col", "")).strip(), str(e.get("note", "")).strip()]
+            words.append(row)
             kept += 1
         if kept:
             cats.append([cat, name, emoji])
