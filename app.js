@@ -106,7 +106,7 @@ async function loadLang(lang) {
     DB[lang].phById = new Map(DB[lang].phrases.map((x) => [x.id, x]));
   } catch {}
   try { DB[lang].theory = await (await fetch(`data/theory-${lang}.json?v=2`)).json(); } catch { DB[lang].theory = []; }
-  try { DB[lang].course = (await (await fetch(`data/course-${lang}.json?v=1`)).json()).levels; } catch { DB[lang].course = []; }
+  try { DB[lang].course = (await (await fetch(`data/course-${lang}.json?v=2`)).json()).levels; } catch { DB[lang].course = []; }
   await applyBundledImport(lang);
   return DB[lang];
 }
@@ -147,10 +147,10 @@ const ask = (k) => LANGS[S.lang].ask?.[k];
 const LEVEL_COLOR = { A1: 'green', A2: 'blue', B1: 'purple', B2: 'orange' };
 const levelWords = (lv) => (lv === 'mine' ? D().words.filter((w) => w.custom && w.cat !== 'old') : D().base.filter((w) => w.lvl === lv));
 const freshOf = (list) => list.filter((w) => status(w.id) === 'new').map((w) => w.id);
-// уровень для главной кнопки: свой, а если в нём всё выучено — следующие по кругу
+// Слова для главной кнопки: сначала мой уровень, потом то, что осталось ниже, потом выше
 function mainLevel() {
-  const lv = LANGS[S.lang].levels, start = Math.max(0, lv.indexOf(LP().level));
-  return [...lv.slice(start), ...lv.slice(0, start)].find((l) => freshOf(levelWords(l)).length) || null;
+  const lv = LANGS[S.lang].levels, mine = Math.max(0, lv.indexOf(S.lang === 'ru' ? LP().level : stageId()));
+  return [lv[mine], ...lv.slice(0, mine), ...lv.slice(mine + 1)].find((l) => freshOf(levelWords(l)).length) || null;
 }
 // урок из случайных новых слов списка; если новых нет — прогон уже выученных
 function learnFrom(list) {
@@ -385,62 +385,38 @@ const IC = {
   pencil: '<svg viewBox="0 0 24 24"><path d="M4 20l1-4.5L15.5 5a2.1 2.1 0 0 1 3 3L8 18.5z" fill="currentColor"/></svg>',
   cards: '<svg viewBox="0 0 24 24"><rect x="8" y="3" width="12" height="15" rx="2.5" fill="currentColor" opacity=".55"/><rect x="4" y="6" width="12" height="15" rx="2.5" fill="currentColor"/></svg>',
 };
-// цветные иконки меню и статистики
-const ICON = {
-  get review() { return ICON.repeat; },
-  theory: '<svg viewBox="0 0 32 32"><path d="M16 5 3 11l13 6 13-6z" fill="#1cb0f6"/><path d="M8 14v6c0 2 3.6 4 8 4s8-2 8-4v-6l-8 3.7z" fill="#1899d6"/><path d="M27 12v8" stroke="#ffc800" stroke-width="2.4" stroke-linecap="round"/><circle cx="27" cy="21" r="2" fill="#ffc800"/></svg>',
-  phrases: '<svg viewBox="0 0 32 32"><path d="M5 7a3 3 0 0 1 3-3h16a3 3 0 0 1 3 3v11a3 3 0 0 1-3 3H13l-6 5v-5H8a3 3 0 0 1-3-3z" fill="#ff86d0"/><path d="M10 10.5h12M10 15h8" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg>',
-  verbs: '<svg viewBox="0 0 32 32"><rect x="4" y="5" width="24" height="6" rx="3" fill="#ce82ff"/><rect x="4" y="13" width="18" height="6" rx="3" fill="#1cb0f6"/><rect x="4" y="21" width="12" height="6" rx="3" fill="#58cc02"/></svg>',
-  learn: '<svg viewBox="0 0 32 32"><path d="M5 14.5 16 5l11 9.5V27a1.5 1.5 0 0 1-1.5 1.5h-19A1.5 1.5 0 0 1 5 27z" fill="#ffc800"/><path d="M3 15.5 16 4l13 11.5" fill="none" stroke="#ff4b4b" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><rect x="12.5" y="18" width="7" height="10.5" rx="1.5" fill="#e5a000"/></svg>',
-  words: '<svg viewBox="0 0 32 32"><path d="M5 6.5A2.5 2.5 0 0 1 7.5 4H26v21H7.5A2.5 2.5 0 0 0 5 27.5z" fill="#1cb0f6"/><path d="M5 27.5A2.5 2.5 0 0 1 7.5 25H26v3.5H7.5A2.5 2.5 0 0 1 5 27.5z" fill="#ddf4ff"/><path d="M11 10h10M11 14.5h7" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg>',
-  cards: '<svg viewBox="0 0 32 32"><rect x="11" y="3.5" width="16" height="21" rx="3.5" fill="#ce82ff" transform="rotate(8 19 14)"/><rect x="5" y="7" width="16" height="21" rx="3.5" fill="#58cc02"/><path d="M10 15.5l2.5 2.5 5-5.5" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-  skills: '<svg viewBox="0 0 32 32"><rect x="4" y="18" width="5" height="10" rx="2" fill="#58cc02"/><rect x="13.5" y="11" width="5" height="17" rx="2" fill="#1cb0f6"/><rect x="23" y="4" width="5" height="24" rx="2" fill="#ce82ff"/></svg>',
-  profile: '<svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="13" fill="#ff9600"/><path d="M8 7 9 15l5-4zM24 7l-1 8-5-4z" fill="#ff9600"/><circle cx="12" cy="16" r="2.2" fill="#4b4b4b"/><circle cx="20" cy="16" r="2.2" fill="#4b4b4b"/><path d="M14.5 20.5q1.5 1.5 3 0" fill="none" stroke="#4b4b4b" stroke-width="1.8" stroke-linecap="round"/></svg>',
-  fire: '<svg viewBox="0 0 32 32"><path d="M16 2.5c1.5 5 7.5 7.5 8.5 14 .9 6.3-3.6 12.5-8.5 12.5S6.6 25 7.5 18.5C8.1 14 11 12.5 11.5 8c2 1.5 3 3.5 3 5.5 1.5-3 2-7 1.5-11z" fill="#ff9600"/><path d="M16 15c1 3 4 4.5 4 8a4 4 0 0 1-8 0c0-2.5 1.5-3.5 2-5.5.8.8 1.3 1.6 1.4 2.6.6-1.4.9-3.2.6-5.1z" fill="#ffc800"/></svg>',
-  fireOff: '<svg viewBox="0 0 32 32"><path d="M16 2.5c1.5 5 7.5 7.5 8.5 14 .9 6.3-3.6 12.5-8.5 12.5S6.6 25 7.5 18.5C8.1 14 11 12.5 11.5 8c2 1.5 3 3.5 3 5.5 1.5-3 2-7 1.5-11z" fill="#e5e5e5"/></svg>',
-  bolt: '<svg viewBox="0 0 32 32"><path d="M18.5 2.5 6 18h8.5l-2 11.5L26 13h-8.7z" fill="#ffc800" stroke="#e5a000" stroke-width="1.5" stroke-linejoin="round"/></svg>',
-  book: '<svg viewBox="0 0 32 32"><path d="M4 7c4-2 8-2 12 1 4-3 8-3 12-1v19c-4-2-8-2-12 1-4-3-8-3-12-1z" fill="#58cc02"/><path d="M16 8v19" stroke="#58a700" stroke-width="2"/></svg>',
-  target: '<svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="13" fill="#ff4b4b"/><circle cx="16" cy="16" r="8.5" fill="#fff"/><circle cx="16" cy="16" r="4.5" fill="#ff4b4b"/></svg>',
-  repeat: '<svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="13" fill="#1cb0f6"/><path d="M10 14.5a6.5 6.5 0 0 1 11.5-3.5M22 17.5a6.5 6.5 0 0 1-11.5 3.5" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round"/><path d="m21.5 7.5.3 4-4 .2M10.5 24.5l-.3-4 4-.2" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-  cats: '<svg viewBox="0 0 32 32"><rect x="4" y="4" width="11" height="11" rx="3" fill="#ff4b4b"/><rect x="17" y="4" width="11" height="11" rx="3" fill="#ffc800"/><rect x="4" y="17" width="11" height="11" rx="3" fill="#1cb0f6"/><rect x="17" y="17" width="11" height="11" rx="3" fill="#58cc02"/></svg>',
-  chest: '<svg viewBox="0 0 32 32"><rect x="4" y="12" width="24" height="15" rx="3" fill="#ff9600"/><path d="M4 15a10 7 0 0 1 24 0v-1a3 3 0 0 0-3-3H7a3 3 0 0 0-3 3z" fill="#ffc800"/><path d="M4 14a3 3 0 0 1 3-3h18a3 3 0 0 1 3 3v3H4z" fill="#ffc800"/><rect x="13" y="15" width="6" height="7" rx="1.5" fill="#fff"/></svg>',
+// значки меню: одна линия, один цвет
+const NAV_IC = {
+  learn: '<svg class="ic" viewBox="0 0 24 24"><path d="M3.5 19.5h5v-5h5.5v-5h5.5V4.5"/></svg>',
+  theory: '<svg class="ic" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12.5" rx="2.6"/><path d="M8 20.5l1.6-4M16 20.5l-1.6-4M7.5 11.5c2-3.4 3.4-3.4 4.5-1.4s2.6 1.6 4.5-1.6"/></svg>',
+  skills: '<svg class="ic" viewBox="0 0 24 24"><path d="M3 10v4M6.6 7v10M17.4 7v10M21 10v4M6.6 12h10.8"/></svg>',
+  cats: '<svg class="ic" viewBox="0 0 24 24"><rect x="3.5" y="7.5" width="12" height="13" rx="2.6"/><path d="M8.5 4.4a2.4 2.4 0 0 1 1.6-.6h7.4a3 3 0 0 1 3 3v8.4a2.4 2.4 0 0 1-1 2"/></svg>',
+  verbs: '<svg class="ic" viewBox="0 0 24 24"><path d="M4 6.5h16M4 12h11M4 17.5h6"/></svg>',
+  phrases: '<svg class="ic" viewBox="0 0 24 24"><path d="M6.5 4.5h11a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3H12l-5 4v-4h-.5a3 3 0 0 1-3-3v-6a3 3 0 0 1 3-3z"/></svg>',
+  ask: '<svg class="ic" viewBox="0 0 24 24"><path d="M9 9.2a3.1 3.1 0 1 1 4.7 2.7c-1.1.7-1.7 1.2-1.7 2.5"/><path d="M12 17.8v.1"/><circle cx="12" cy="12" r="9"/></svg>',
+  send: '<svg class="ic" viewBox="0 0 24 24"><path d="M12 19.5V5M5.5 11 12 4.5l6.5 6.5"/></svg>',
+  me: '<svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="8.3" r="4"/><path d="M4.5 20.2c1.2-4 4-5.6 7.5-5.6s6.3 1.6 7.5 5.6"/></svg>',
+  again: '<svg class="ic" viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 0 1 13-5.1l2 2.1M19.5 12a7.5 7.5 0 0 1-13 5.1l-2-2.1"/><path d="M19.7 4.4V9h-4.6M4.3 19.6V15h4.6"/></svg>',
 };
-
-// Маскот — рыжий кот. mood: idle | happy | sad | think
-function cat(mood = 'idle', size = 96) {
-  const eyes = mood === 'happy'
-    ? '<path d="M34 68q10-12 20 0M66 68q10-12 20 0" fill="none" stroke="#4b4b4b" stroke-width="5" stroke-linecap="round"/>'
-    : mood === 'sad'
-      ? '<ellipse cx="44" cy="68" rx="12" ry="13" fill="#fff"/><ellipse cx="76" cy="68" rx="12" ry="13" fill="#fff"/><circle cx="44" cy="72" r="6.5" fill="#4b4b4b"/><circle cx="76" cy="72" r="6.5" fill="#4b4b4b"/><path d="M31 53l17 7M89 53l-17 7" stroke="#b35c00" stroke-width="4" stroke-linecap="round"/>'
-      : `<ellipse cx="44" cy="66" rx="13" ry="15" fill="#fff"/><ellipse cx="76" cy="66" rx="13" ry="15" fill="#fff"/><circle cx="${mood === 'think' ? 41 : 47}" cy="${mood === 'think' ? 62 : 68}" r="7.5" fill="#4b4b4b"/><circle cx="${mood === 'think' ? 73 : 79}" cy="${mood === 'think' ? 62 : 68}" r="7.5" fill="#4b4b4b"/><circle cx="${mood === 'think' ? 44 : 50}" cy="${mood === 'think' ? 59 : 64.5}" r="2.6" fill="#fff"/><circle cx="${mood === 'think' ? 76 : 82}" cy="${mood === 'think' ? 59 : 64.5}" r="2.6" fill="#fff"/>`;
-  const mouth = mood === 'happy'
-    ? '<path d="M50 87q10 15 20 0z" fill="#a8323e"/><path d="M54.5 93q5.5 4.5 11 0" fill="#ff8fab"/>'
-    : mood === 'sad'
-      ? '<path d="M52 93q8-6 16 0" fill="none" stroke="#4b4b4b" stroke-width="3" stroke-linecap="round"/>'
-      : '<path d="M60 85q-4 6-9 3M60 85q4 6 9 3" fill="none" stroke="#4b4b4b" stroke-width="2.6" stroke-linecap="round"/>';
-  return `<svg class="cat cat-${mood}" width="${size}" height="${Math.round(size * 1.08)}" viewBox="0 0 120 130" aria-hidden="true">
-    <path class="cat-tail" d="M98 110c18-2 20-28 7-38" fill="none" stroke="#e08600" stroke-width="11" stroke-linecap="round"/>
-    <path d="M26 54 21 12l32 22zM94 54l5-42-32 22z" fill="#ff9600"/>
-    <path d="M30 46 28 22l17 13zM90 46l2-24-17 13z" fill="#ff8fab"/>
-    <path d="M60 28c34 0 46 26 46 54 0 30-19 44-46 44S14 112 14 82c0-28 12-54 46-54z" fill="#ff9600"/>
-    <path d="M60 28c34 0 46 26 46 54 0 30-19 44-46 44 20-8 30-24 30-46 0-26-10-44-30-52z" fill="#e88a00" opacity=".45"/>
-    <ellipse cx="60" cy="103" rx="27" ry="19" fill="#ffd59e"/>
-    <path d="M52 36l2 9M60 34v10M68 36l-2 9" stroke="#e07800" stroke-width="4" stroke-linecap="round"/>
-    ${eyes}
-    <circle cx="31" cy="83" r="5.5" fill="#ff8fab" opacity=".7"/><circle cx="89" cy="83" r="5.5" fill="#ff8fab" opacity=".7"/>
-    <path d="M55.5 79h9l-4.5 5.5z" fill="#ff6f91"/>
-    ${mouth}
-    <path d="M20 78h-12M21 84l-11 3M100 78h12M99 84l11 3" stroke="#c96f00" stroke-width="1.8" stroke-linecap="round"/>
-    <ellipse cx="44" cy="124" rx="11" ry="6" fill="#ffb04a"/><ellipse cx="76" cy="124" rx="11" ry="6" fill="#ffb04a"/>
-  </svg>`;
-}
+// Знаки — тот же набор, что в «Ментальном» Дворца: сплошные формы, --a тёмный, --b светлый, --d искра; одна часть движется.
+const SIGN = {
+  // верхняя карточка переворачивается: английское слово становится русским
+  words: `<rect class="sg-back" x="50" y="26" width="92" height="104" rx="18" fill="var(--a)"/><g class="sg-card"><rect x="18" y="34" width="92" height="104" rx="18" fill="var(--b)"/><g class="sg-en"><text x="64" y="103" text-anchor="middle" fill="var(--a)">A</text></g><g class="sg-ru"><text x="64" y="103" text-anchor="middle" fill="var(--a)">Я</text></g><circle cx="94" cy="50" r="6.5" fill="var(--d)"/></g>`,
+  // на доске дописывается строка
+  theory: `<path d="M52 118 40 148M108 118l12 30" stroke="var(--a)" stroke-width="12" stroke-linecap="round"/><rect x="10" y="16" width="140" height="106" rx="18" fill="var(--a)"/><path class="sg-chalk" d="M34 50h64" pathLength="1" fill="none" stroke="var(--b)" stroke-width="10" stroke-linecap="round"/><path class="sg-chalk two" d="M34 76h38" pathLength="1" fill="none" stroke="var(--b)" stroke-width="10" stroke-linecap="round"/><path class="sg-chalk three" d="M96 84l12 12 24-30" pathLength="1" fill="none" stroke="var(--d)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>`,
+  // гантель поднимается
+  practice: `<rect x="24" y="136" width="112" height="11" rx="5.5" fill="var(--a)" opacity=".22"/><g class="sg-lift"><rect x="40" y="72" width="80" height="16" rx="8" fill="var(--b)"/><rect x="28" y="40" width="26" height="80" rx="12" fill="var(--a)"/><rect x="106" y="40" width="26" height="80" rx="12" fill="var(--a)"/><rect x="10" y="56" width="20" height="48" rx="10" fill="var(--d)"/><rect x="130" y="56" width="20" height="48" rx="10" fill="var(--d)"/></g>`,
+  // вопрос и ответ
+  talk: `<g class="sg-say"><path fill="var(--b)" d="M28 14h66a20 20 0 0 1 20 20v32a20 20 0 0 1-20 20H52l-22 19V86h-2A20 20 0 0 1 8 66V34a20 20 0 0 1 20-20z"/><text fill="var(--a)" x="61" y="67" text-anchor="middle">?</text></g><g class="sg-reply"><path fill="var(--a)" d="M74 62h58a20 20 0 0 1 20 20v30a20 20 0 0 1-20 20h-2v18l-22-18H74a20 20 0 0 1-20-20V82a20 20 0 0 1 20-20z"/><path d="M84 97l13 12 24-25" fill="none" stroke="var(--d)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/></g>`,
+};
+const sign = (kind = 'talk', cls = '') => `<svg class="sg sg-is-${kind} ${cls}" viewBox="0 0 160 160" aria-hidden="true">${SIGN[kind]}</svg>`;
 const say = (id, cls = '', ex = false) => `<button class="say ${cls}" data-act="${ex ? 'say-ex' : 'say'}" data-id="${esc(id)}" aria-label="Послушать">${IC.speaker}</button>`;
 const POS_RU = { n: 'сущ.', v: 'глаг.', adj: 'прил.', adv: 'нареч.', prep: 'предлог', pron: 'местоим.', conj: 'союз', det: 'опред.', num: 'числ.', int: 'межд.', phr: 'фраза' };
 
 // ---------- роутинг и каркас ----------
 const route = () => (location.hash.replace(/^#\/?/, '') || 'learn').split('/');
 const go = (hash) => { if (location.hash === hash) render(); else location.hash = hash; };
-window.addEventListener('hashchange', () => { closeSheet(); render(); window.scrollTo(0, 0); });
+window.addEventListener('hashchange', () => { closeSheet(); closeTalk(); render(); window.scrollTo(0, 0); });
 
 const app = $('#app');
 let busy = false;
@@ -450,15 +426,16 @@ async function render() {
   if (!D()) {
     if (busy) return;
     busy = true;
-    app.innerHTML = `<div class="boot">${cat('idle', 110)}<div class="boot-word">dLang</div></div>`;
+    app.innerHTML = `<div class="boot">${sign('talk')}<div class="boot-word">dLang</div></div>`;
     try { await loadLang(S.lang); } catch (e) {
-      app.innerHTML = `<div class="boot">${cat('sad', 110)}<p>Не удалось загрузить слова<br><small>${esc(e.message)}</small></p><button class="btn btn-green" onclick="location.reload()">Обновить</button></div>`;
+      app.innerHTML = `<div class="boot">${sign('talk')}<p>Не удалось загрузить слова<br><small>${esc(e.message)}</small></p><button class="btn btn-green" onclick="location.reload()">Обновить</button></div>`;
       busy = false;
       return;
     }
     busy = false;
   }
   const [page, arg] = route();
+  paintRoom(page);
   if (page === 'lesson') return lesson ? renderLesson() : go('#/learn');
   if (page === 'cards') return cards ? renderCardSession() : go('#/cats');
   if (page === 'words') return go('#/cats');
@@ -466,44 +443,124 @@ async function render() {
   if (page === 'verbs' && !hasVerbs()) return go('#/learn');
   const views = { learn: renderLearn, cats: () => renderCats(arg), phrases: () => renderPhrases(arg), verbs: renderVerbs, theory: () => (arg === 'quiz' && quiz?.kind === 'flow' ? renderQuiz() : renderTheory(arg)), profile: renderProfile, skills: () => renderSkills(arg) };
   const name = views[page] ? page : 'learn';
-  app.innerHTML = `
-    <div class="shell">
-      ${sidebar(name)}
-      <main class="main main-${name}">${views[name]()}</main>
-      <aside class="rail">${railView()}</aside>
-    </div>
-    ${tabbar(name)}`;
+  const full = (page === 'theory' && arg === 'quiz' && quiz) || (page === 'skills' && arg === 'go' && skill);
+  const same = full && $('.is-full'), bar = barNow();
+  app.innerHTML = full
+    ? `<main class="main is-full ${same && fullStep === fullKey() ? 'quiet' : ''}">${views[name]()}</main>`
+    : `${topbar(name)}<main class="main main-${name}">${views[name]()}</main>${tabbar(name)}`;
+  if (full) { fullStep = fullKey(); barGo(bar); }
   afterRender[name]?.();
+  seeSelection();
+}
+let fullStep = '';
+const fullKey = () => (quiz && route()[1] === 'quiz' ? `q${quiz.i}` : skill ? `s${skill.stage}` : '');
+// Полоса хода занятия едет от прежнего значения, хотя экран рисуется заново
+const barNow = () => $('.lesson-top .progress i, .cq-top .progress i')?.style.width || '';
+function barGo(from) {
+  const el = $('.lesson-top .progress i, .cq-top .progress i');
+  if (!el || !from || from === el.style.width) return;
+  const to = el.style.width;
+  el.style.width = from; el.getBoundingClientRect(); el.style.width = to;
+}
+// Цвет раздела держится на всех его экранах: слова розовые, теория голубая, практика жёлтая
+function paintRoom(page) {
+  const flow = quiz && page === 'theory' && route()[1] === 'quiz' && quiz.kind === 'flow';
+  document.documentElement.dataset.room = page === 'theory' && !flow ? 'theory' : page === 'skills' || flow ? 'practice' : page === 'learn' ? 'home' : 'words';
+}
+// Внутри Дворца день и ночь берутся у него
+const inPalace = (() => { try { return window.parent !== window && !!window.parent.document.documentElement; } catch { return false; } })();
+function paintTheme() {
+  const outer = inPalace ? window.parent.document.documentElement.dataset.theme : '';
+  document.documentElement.dataset.theme = outer || (matchMedia('(prefers-color-scheme: dark)').matches ? 'night' : 'day');
+}
+paintTheme();
+if (inPalace) new MutationObserver(paintTheme).observe(window.parent.document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+else matchMedia('(prefers-color-scheme: dark)').addEventListener('change', paintTheme);
+// Идёт таймер Дворца: его полоска висит поверх, поэтому кнопкам снизу нужно место, а полоске знать, есть ли внизу вкладки
+if (inPalace) {
+  const dock = window.parent.document.getElementById('dock'), own = document.documentElement, outer = window.parent.document.documentElement;
+  const fit = () => {
+    const on = !!dock && !dock.hidden, bars = own.classList.contains('has-agent') ? 'talk' : $('.tabbar') ? 'tabs' : 'full';
+    if (own.classList.contains('has-dock') !== on) own.classList.toggle('has-dock', on);
+    if (outer.dataset.dlang !== bars) outer.dataset.dlang = bars;
+  };
+  const watch = new MutationObserver(fit);
+  watch.observe(app, { childList: true }); watch.observe(own, { attributes: true, attributeFilter: ['class'] });
+  if (dock) watch.observe(dock, { attributes: true, attributeFilter: ['class', 'hidden'] });
 }
 const afterRender = {};
-const NAV_GROUPS = [[['cats', 'Слова'], ['verbs', 'Глаголы'], ['phrases', 'Фразы']], [['theory', 'Теория'], ['skills', 'Навыки'], ['learn', 'Учить']]];
+const NAV_GROUPS = [[['learn', 'Обучение'], ['theory', 'Теория'], ['skills', 'Практика']], [['cats', 'Слова'], ['verbs', 'Глаголы'], ['phrases', 'Фразы']]];
 const navGroups = () => NAV_GROUPS.map((g) => g.filter(([id]) => (id !== 'verbs' || hasVerbs()) && (id !== 'phrases' || hasPhrases())));
-function sidebar(page) {
-  return `<nav class="sidebar">
-    <a class="logo" href="#/learn">dLang</a>
-    ${navGroups().map((g) => `<div class="side-group">${g.map(([id, label]) => `<a href="#/${id}" class="side-item ${page === id ? 'on' : ''}">${ICON[id]}<span>${label}</span></a>`).join('')}</div>`).join('')}
-  </nav>`;
+const back = () => (inPalace ? `<a class="nv-back" href="/#/a/mind" target="_top" aria-label="Назад в Ментальный">${IC.back}</a>` : '');
+function topbar(page) {
+  return `<header class="nv">
+    ${back()}
+    <nav class="nv-links" aria-label="Разделы">${navGroups().map((g) => `<span>${g.map(([id, label]) => `<a href="#/${id}" ${page === id ? 'aria-current="page"' : ''}>${label}</a>`).join('')}</span>`).join('')}</nav>
+    <button class="nv-lang" data-act="lang-sheet">${LANGS[S.lang].flag}<span>${LANGS[S.lang].name}</span></button>
+    <a class="nv-me" href="#/profile" aria-label="Настройки" ${page === 'profile' ? 'aria-current="page"' : ''}>${NAV_IC.me}</a>
+  </header>`;
 }
 function tabbar(page) {
   const groups = navGroups();
-  return `<nav class="tabbar" style="--n:${groups.flat().length}">${groups.map((g, n) => g.map(([id, label], i) => `<a href="#/${id}" class="tab ${page === id ? 'on' : ''} ${n && !i ? 'tab-sep' : ''}">${ICON[id]}<span>${label}</span></a>`).join('')).join('')}</nav>`;
+  return `<nav class="tabbar" aria-label="Разделы" style="--n:${groups.flat().length}">${groups.map((g, n) => g.map(([id, label], i) => `<a href="#/${id}" class="tab ${n && !i ? 'tab-sep' : ''}" ${page === id ? 'aria-current="page"' : ''}>${NAV_IC[id]}<span>${label}</span></a>`).join('')).join('')}</nav>`;
 }
-// «Выучено» — закреплённые слова, «осталось» — ещё не тронутые, «сегодня» — начатые сегодня.
-function statsBar() {
-  const c = counts(), learned = c.learned, todayN = dayStat().n;
-  return `<div class="statsbar">
-    <button class="lang-btn" data-act="lang-sheet" aria-label="Язык">${LANGS[S.lang].flag}</button>
-    <a class="profile-btn" href="#/profile" aria-label="Профиль">${ICON.profile}</a>
-    <div class="top-nums">
-      <div class="top-num"><b class="c-green">${learned}</b><small>выучено</small></div>
-      <div class="top-num"><b>${c.new}</b><small>осталось</small></div>
-      <div class="top-num"><b class="c-blue">+${todayN}</b><small>сегодня</small></div>
-    </div>
-  </div>
-  <div class="top-bar" title="${learned} из ${c.total}"><i style="width:${(learned / c.total) * 100}%"></i></div>`;
+
+// ---------- мой уровень ----------
+// Уровень один на весь язык. К следующему ведут три дороги: слова этого уровня, темы теории и практика.
+// Уровень поднимается, когда пройдены все три, и сам не падает.
+const WORDS_GOAL = 0.9;   // столько слов уровня достаточно, чтобы идти дальше
+const stageOf = (lang = S.lang) => { const p = S.langs[lang]; const start = baseLv(p, lang); return clamp(p?.stage || start, 1, 6); };
+const stageId = (lang = S.lang) => FLOW_LEVELS[stageOf(lang) - 1];
+const nextId = () => FLOW_LEVELS[Math.min(stageOf(), 5)];
+function setStage(n) { const p = LP(); p.stage = clamp(n, 1, 6); p.stageAt = Date.now(); skillStamp(); }
+function levelParts() {
+  const n = stageOf(), id = stageId(), list = levelWords(id), course = D().course?.find((l) => l.id === id), r = skillsRec();
+  const lvs = [...skillKinds().map((k) => r[k].lv), flowRec().lv];
+  const learned = list.filter((w) => status(w.id) === 'learned').length;
+  const near = list.reduce((a, w) => a + (status(w.id) === 'learning' ? strength(w.id) / 3 : 0), 0);
+  const parts = {};
+  if (list.length) parts.words = { v: clamp((learned + near) / (list.length * WORDS_GOAL), 0, 1), done: learned, all: list.length };
+  if (course) { const done = levelDone(course); parts.theory = { v: done / course.topics.length, done, all: course.topics.length }; }
+  parts.practice = { v: lvs.reduce((a, lv) => a + clamp(lv - n, 0, 1), 0) / lvs.length, done: lvs.filter((lv) => lv >= n + 1).length, all: lvs.length };
+  return parts;
 }
-function railView() {
-  return `${statsBar()}${dailyCard()}${questsCard()}`;
+const levelShare = () => { const p = Object.values(levelParts()); return p.reduce((a, x) => a + x.v, 0) / p.length; };
+const PART_NAME = { words: 'Слова', theory: 'Теория', practice: 'Практика' };
+function levelUp() {
+  if (S.lang === 'ru' || stageOf() >= 6 || Object.values(levelParts()).some((x) => x.v < 0.999)) return;
+  setStage(stageOf() + 1);
+  roadSeen = null;
+  openSheet(`<div class="up"><strong>${stageId()}</strong><h2>Новый уровень</h2><button class="btn btn-green btn-wide" data-act="close-sheet">Дальше</button></div>`);
+  sfx('done');
+}
+let roadSeen = null;   // с какой длины полосы растут при следующем показе
+function roadView() {
+  const parts = levelParts(), was = roadSeen || {}, share = Math.floor(levelShare() * 100);
+  return `<section class="rd">
+    <button class="rd-now" data-act="level-sheet" aria-label="Мой уровень ${stageId()}">${stageId()}</button>
+    <div class="rd-way"><div class="rd-bar" role="img" aria-label="До ${nextId()}: ${share} %">${Object.entries(parts).map(([k, x]) => `<span class="rd-${k}"><i style="--to:${(x.v * 100).toFixed(2)}%;width:${was[k] ?? 0}%"></i></span>`).join('')}</div>
+    <p>${share} %</p></div>
+    <span class="rd-next" aria-hidden="true">${nextId()}</span>
+  </section>`;
+}
+function roadRun() {
+  $$('.rd-bar i').forEach((el, i) => { el.getBoundingClientRect(); el.style.transitionDelay = `${i * 90}ms`; el.style.width = el.style.getPropertyValue('--to'); });
+  roadSeen = Object.fromEntries(Object.entries(levelParts()).map(([k, x]) => [k, x.v * 100]));
+}
+function levelSheet() {
+  const parts = levelParts(), r = skillsRec(), n = stageOf();
+  const left = {
+    words: parts.words && Math.max(0, Math.ceil(parts.words.all * WORDS_GOAL) - parts.words.done), theory: parts.theory && parts.theory.all - parts.theory.done,
+  };
+  const row = (k, text, href) => `<a class="lv-row rm-${k}" href="${href}" data-act="sheet-go" data-to="${href}"><b>${PART_NAME[k]}</b><span>${text}</span><div class="progress"><i style="width:${(parts[k].v * 100).toFixed(1)}%"></i></div></a>`;
+  const low = [...skillKinds().map((k) => [SKILLS[k][0], r[k].lv]), ['Грамматика', flowRec().lv]].filter(([, lv]) => lv < n + 1).map(([name]) => name.toLowerCase());
+  openSheet(`<div class="lv"><h2>${stageId()}${n < 6 ? ` → ${nextId()}` : ''}</h2>
+    ${parts.words ? row('words', left.words ? `ещё ${words(left.words)}` : 'готово', '#/cats') : ''}
+    ${parts.theory ? row('theory', left.theory ? `ещё ${left.theory} ${plural(left.theory, 'тема', 'темы', 'тем')}` : 'готово', '#/theory') : ''}
+    ${row('practice', low.length ? `подтянуть: ${low.join(', ')}` : 'готово', '#/skills')}
+    ${historyChart()}
+    <div class="lv-pick"><span>Мой уровень</span><div class="seg-row">${FLOW_LEVELS.slice(0, Math.max(4, n)).map((id, i) => `<button class="${i + 1 === n ? 'on' : ''}" data-act="set-stage" data-n="${i + 1}">${id}</button>`).join('')}</div></div>
+  </div>`);
 }
 
 // ---------- онбординг ----------
@@ -512,7 +569,7 @@ function renderOnboarding() {
   const lang = ob.lang || S.lang;
   let bubble, options;
   if (ob.step === 0 || !lang) {
-    bubble = 'Привет! Я Рыжик. Какой язык будем учить?';
+    bubble = 'Какой язык учим?';
     options = Object.entries(LANGS).map(([id, l]) => `
       <button class="pick-card ${ob.sel === id ? 'sel' : ''}" data-act="ob-pick" data-v="${id}">
         ${l.flag}<span><b>${l.name}</b><small>${l.total}</small></span></button>`).join('');
@@ -535,54 +592,23 @@ function renderOnboarding() {
         <div class="progress"><i style="width:${(ob.step / 3) * 100}%"></i></div>
       </header>
       <section class="ob-body">
-        <div class="speaker-row">${cat(ob.step === 0 ? 'happy' : 'idle', 104)}<div class="bubble">${bubble}</div></div>
+        <div class="speaker-row">${sign('talk')}<div class="bubble">${bubble}</div></div>
         <div class="ob-options ${ob.step === 0 ? 'grid' : ''}">${options}</div>
       </section>
       <footer class="ob-foot"><button class="btn btn-green btn-wide" data-act="ob-next" ${ob.sel == null ? 'disabled' : ''}>Продолжить</button></footer>
     </main>`;
 }
 
-// ---------- учить: карточки сложности ----------
-function dailyCard() {
-  const lp = LP(), done = dayStat().n, goal = lp.daily, due = dueIds().length, lv = mainLevel();
-  const pct = clamp(done / goal, 0, 1) * 100;
-  return `<section class="panel daily">
-    <div class="daily-head">${cat(done >= goal ? 'happy' : 'idle', 58)}
-      <div><h3>${done >= goal ? 'Цель дня выполнена!' : 'Цель дня'}</h3>
-        <div class="pbar ${done >= goal ? 'gold' : ''}"><i style="width:${pct}%"></i><span>${done} / ${goal}</span></div></div>
-    </div>
-    <div class="daily-actions">
-      ${lv || freshOf(levelWords('mine')).length ? `<button class="btn btn-green btn-wide" data-act="learn-main">${done ? 'Ещё новые слова' : 'Учить новые слова'}</button>` : ''}
-      ${due ? `<button class="btn btn-blue-ghost btn-wide" data-act="review-due">Повторить · ${due}</button>` : ''}
-    </div>
-    ${lv ? `<p class="daily-note">Случайные слова: ${levelName(lv).toLowerCase()} · ${lv}</p>` : ''}
-  </section>`;
-}
-function questsCard() {
-  const lp = LP(), d = dayStat(), due = dueIds().length;
-  const q = [
-    [ICON.book, `Выучи ${words(lp.daily)}`, d.n, lp.daily],
-    d.r + due ? [ICON.repeat, 'Повтори слова на сегодня', d.r, d.r + due] : [ICON.repeat, 'Пройди 2 урока', d.l || 0, 2],
-  ];
-  return `<section class="panel quests"><h3>Задания дня</h3>
-    ${q.map(([icon, title, v, max]) => { const ok = v >= max; return `<div class="quest">${icon}<div><b>${title}</b>
-      <div class="pbar sm ${ok ? 'gold' : ''}"><i style="width:${clamp(v / max, 0, 1) * 100}%"></i><span>${Math.min(v, max)} / ${max}</span></div></div>${ok ? ICON.chest : ''}</div>`; }).join('')}
-  </section>`;
-}
-function levelCard(key, title, tag, list, color) {
+// ---------- уровни слов ----------
+function levelCard(key, title, tag, list) {
   const c = counts(list), done = c.learned + c.learning;
-  return `<button class="level-card u-${color}" data-act="learn-level" data-lv="${key}">
-    <div class="lc-head"><span class="lc-tag">${tag}</span>${key === LP().level ? '<span class="lc-mine">мой уровень</span>' : ''}</div>
-    <h3>${title}</h3>
-    <div class="lc-bar"><i style="width:${c.total ? (done / c.total) * 100 : 0}%"></i></div>
-    <div class="lc-foot"><span>${done} из ${c.total}</span><span class="lc-go">${c.new ? 'Учить' : 'Повторить'}${IC.chevron}</span></div>
-  </button>`;
+  return `<button class="wl ${key === (S.lang === 'ru' ? LP().level : stageId()) ? 'is-mine' : ''}" data-act="learn-level" data-lv="${key}"><b>${tag}</b><span>${title}</span><small>${done} из ${c.total}</small><div class="progress"><i style="width:${pctOf(done, c.total)}%"></i></div></button>`;
 }
 // ---------- закрепление ----------
 // изучаю = ступени 1–3; три верных ответа в «Закрепить» → ступень 4 = изучено
 const learningWords = () => D().words.filter((w) => status(w.id) === 'learning');
 const strength = (id) => clamp((rec(id)?.s || 1) - 1, 0, 3);
-const statusMark = (id) => { const st = status(id); return st === 'learning' ? `<span class="st-mark">${dots(id)}</span>` : `<span class="st-pill st-${st}">${st === 'learned' ? '✓ ' : ''}${STATUS_NAME[st]}</span>`; };
+const statusMark = (id) => { const st = status(id); return st === 'new' ? '' : st === 'learning' ? `<span class="st-mark">${dots(id)}</span>` : `<span class="st-pill st-${st}">${st === 'learned' ? '✓ ' : ''}${STATUS_NAME[st]}</span>`; };
 const dots = (id) => { const n = strength(id); return `<span class="dots">${[0, 1, 2].map((i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span>`; };
 function consolidateType(id) {
   const n = strength(id);
@@ -612,17 +638,29 @@ function consolidateCard(list = learningWords(), act = 'consolidate', kind = 'wo
 }
 
 function renderLearn() {
-  const custom = levelWords('mine');
-  return `<div class="mobile-only">${statsBar()}${dailyCard()}</div>
-    ${flowCard()}
-    ${consolidateCard()}
-    <h2 class="h2 first">Сложность</h2>
-    <p class="lead">Выбери уровень — я наберу случайные новые слова.</p>
-    <div class="level-grid">
-      ${LANGS[S.lang].levels.map((lv) => levelCard(lv, levelName(lv), lv, levelWords(lv), LEVEL_COLOR[lv])).join('')}
-      ${custom.length ? levelCard('mine', 'Мои слова', 'свои', custom, 'pink') : ''}
-    </div>`;
+  const native = S.lang === 'ru', id = native ? '' : stageId(), parts = levelParts();
+  const c = counts(), learnN = learningWords().length, due = dueIds().length, day = dayStat().n, goal = LP().daily;
+  const own = native ? { done: c.learned, all: c.total } : parts.words || { done: c.learned, all: c.total };
+  const course = theoryLevel(), pool = runPool(), next = course?.topics.find((x) => topicState(x.id) === 'new');
+  const notes = D().theory || [], read = notes.filter((x) => theoryRead()[x.id]).length;
+  const th = course ? [levelDone(course), `из ${course.topics.length} тем`] : [read, `из ${notes.length} конспектов`];
+  const thBtn = !course ? '' : pool.length ? `<button class="tl-btn" data-act="run-start">${NAV_IC.again}<span>Прогнать</span></button>` : next ? `<a class="tl-btn" data-grow href="#/theory/${next.id}"><span>Начать</span></a>` : '';
+  return `${native ? '' : roadView()}
+    <div class="tls-box"><section class="tls">
+      <article class="tl tl-words rm-words">
+        <h2><a data-grow href="#/cats">Слова ${id}</a></h2>${sign('words')}
+        <p class="tl-num"><strong>${own.done}</strong><span>из ${own.all}</span></p>
+        <div class="tl-day" role="img" aria-label="Сегодня ${day} из ${goal}"><span>Сегодня ${day} из ${goal}</span><div class="progress"><i style="width:${clamp(day / goal, 0, 1) * 100}%"></i></div></div>
+        <div class="tl-acts"><button class="tl-btn" data-act="learn-main">Учить новые</button>${learnN ? `<button class="tl-btn is-light" data-act="consolidate">Закрепить <b>${learnN}</b></button>` : ''}${due ? `<button class="tl-btn is-light" data-act="review-due">Повторить <b>${due}</b></button>` : ''}</div>
+      </article>
+      <article class="tl rm-theory"><h2><a data-grow href="#/theory">Теория ${course ? course.id : ''}</a></h2>${sign('theory')}
+        <p class="tl-num"><strong>${th[0]}</strong><span>${th[1]}</span></p>${thBtn}</article>
+      <article class="tl rm-practice"><h2><a data-grow href="#/skills">Практика</a></h2>${sign('practice')}
+        <p class="tl-num"><strong>${Math.floor(parts.practice.v * 100)} %</strong><span>${native ? 'пройдено' : `до ${nextId()}`}</span></p><button class="tl-btn" data-act="flow-start"><span>Начать</span></button></article>
+    </section></div>
+    ${skillAi() ? `<form class="askbar" data-form="ask">${sign('talk')}<input name="q" autocomplete="off" placeholder="Что непонятно?" aria-label="Вопрос помощнику"><button aria-label="Спросить">${NAV_IC.send}</button>${(LP().talks || []).length ? `<button type="button" class="askbar-old" data-act="talks">Разборы</button>` : ''}</form>` : ''}`;
 }
+afterRender.learn = () => { roadRun(); setTimeout(levelUp, 700); };
 
 // ---------- категории ----------
 function catList() {
@@ -639,6 +677,7 @@ function renderCats(arg) {
       <div><b class="c-orange">${c.learning}</b><small>закрепляю</small></div>
       <div><b>${c.new}</b><small>впереди</small></div>
     </div>
+    <div class="wls ${wv.q ? 'hidden' : ''}" id="word-levels">${LANGS[S.lang].levels.map((lv) => levelCard(lv, levelName(lv), lv, levelWords(lv))).join('')}${levelWords('mine').length ? levelCard('mine', 'Мои слова', 'Свои', levelWords('mine')) : ''}</div>
     <div class="search">${IC.search}<input id="wsearch" type="search" placeholder="Найти слово или перевод" value="${esc(wv.q)}"></div>
     <div id="wlist" class="word-list">${wv.q ? listHTML() : ''}</div>
     <div class="cat-grid ${wv.q ? 'hidden' : ''}" id="cat-tiles">${catList().map(([c, ws], i) => {
@@ -708,16 +747,20 @@ function renderLesson() {
   else if (st.t === 'gap') body = gapView(st, w);
   else if (st.t === 'sbuild') body = phraseBuildView(st, w);
   else body = choiceView(st, w);
+  const bar = barNow(), quiet = lesson.shown === `${lesson.i}` && $('main.lesson');
+  lesson.shown = `${lesson.i}`;
   app.innerHTML = `
-    <main class="lesson">
+    <main class="lesson ${quiet ? 'quiet' : ''}">
       <header class="lesson-top">
         <button class="icon-btn" data-act="quit" aria-label="Выйти">${IC.close}</button>
         <div class="progress"><i style="width:${Math.max(3, (lesson.i / lesson.steps.length) * 100)}%"></i></div>
         <span class="counter">${lesson.newIds.length ? `+${lesson.newIds.filter((id) => status(id) !== 'new').length}` : ''}</span>
+        ${askBtn()}
       </header>
       <section class="lesson-body">${body}</section>
       ${footerView(st, w)}
     </main>`;
+  barGo(bar);
   if (!lesson.answered) {
     if (['intro', 'vintro', 'pintro', 'pchoice'].includes(st.t) && S.settings.autoplay) speak(w);
     else if (st.t === 'listen') speak(w);
@@ -731,7 +774,7 @@ function introView(w) {
   const r = rec(w.id);
   return `
     <h1 class="ex-title"><span class="tag-new">Новое слово</span></h1>
-    <div class="speaker-row">${cat('happy', 96)}
+    <div class="speaker-row">
       <div class="bubble bubble-word">
         <div class="bw-line">${say(w.id, 'say-lg')}<span class="bw-word">${esc(w.w)}</span></div>
         ${w.ipa || POS_RU[w.pos] ? `<div class="bw-meta">${esc(w.ipa || '')}${POS_RU[w.pos] ? ` <span class="pos">${POS_RU[w.pos]}</span>` : ''}</div>` : ''}
@@ -750,9 +793,9 @@ function choiceView(st, w) {
   if (!st.opts) st.opts = shuffle([w, ...distractors(w, reverse ? 'w' : 't')]).map((x) => x.id);
   let prompt;
   if (st.t === 'choice') prompt = `<h1 class="ex-title">${ask('choice') || 'Выбери перевод'}</h1>
-    <div class="speaker-row">${cat('idle', 96)}<div class="bubble bubble-word"><div class="bw-line">${say(w.id, 'say-lg')}<span class="bw-word">${esc(w.w)}</span></div></div></div>`;
+    <div class="speaker-row"><div class="bubble bubble-word"><div class="bw-line">${say(w.id, 'say-lg')}<span class="bw-word">${esc(w.w)}</span></div></div></div>`;
   else if (st.t === 'reverse') prompt = `<h1 class="ex-title">${ask('reverse') || `Как сказать ${LANGS[S.lang].in}?`}</h1>
-    <div class="speaker-row">${cat('think', 96)}<div class="bubble bubble-word"><span class="bw-word ru">${meaning(w.t)}</span></div></div>`;
+    <div class="speaker-row"><div class="bubble bubble-word"><span class="bw-word ru">${meaning(w.t)}</span></div></div>`;
   else prompt = `<h1 class="ex-title">Что ты слышишь?</h1>
     <div class="listen-row"><button class="listen-btn" data-act="say" data-id="${esc(w.id)}">${IC.speaker}</button><button class="listen-btn slow" data-act="say-slow" data-id="${esc(w.id)}" aria-label="Медленно"><small>0.8×</small></button></div>`;
   const a = lesson.answered;
@@ -769,7 +812,7 @@ function typeView(st, w) {
   const a = lesson.answered;
   return `
     <h1 class="ex-title">${ask('type') || `Напиши ${LANGS[S.lang].in}`}</h1>
-    <div class="speaker-row">${cat('think', 96)}<div class="bubble bubble-word"><span class="bw-word ru">${meaning(w.t)}</span>${w.exr ? `<small class="bw-hint">${esc(w.exr)}</small>` : ''}</div></div>
+    <div class="speaker-row"><div class="bubble bubble-word"><span class="bw-word ru">${meaning(w.t)}</span>${w.exr ? `<small class="bw-hint">${esc(w.exr)}</small>` : ''}</div></div>
     <form class="type-form" data-form="type">
       <textarea id="typed" class="type-input" rows="2" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"
         lang="${S.lang}" placeholder="Напиши ответ" ${a ? 'disabled' : ''}>${esc(a?.typed || '')}</textarea>
@@ -785,7 +828,7 @@ function gapView(st, w) {
   const field = `<input id="typed" class="gap-input" style="width:${Math.max(5, g.form.length + 3)}ch" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" lang="${S.lang}" aria-label="Пропущенное слово">`;
   return `
     <h1 class="ex-title">Впиши слово в предложение</h1>
-    <div class="speaker-row">${cat('think', 96)}<div class="bubble bubble-word"><span class="bw-word ru">${esc(w.exr)}</span></div></div>
+    <div class="speaker-row"><div class="bubble bubble-word"><span class="bw-word ru">${esc(w.exr)}</span></div></div>
     <form class="type-form" data-form="type">
       <p class="gap-line" lang="${S.lang}">${esc(g.before)}${a ? `<b class="gap-word ${a.ok ? 'ok' : 'bad'}">${esc(g.form)}</b>` : field}${esc(g.after)}</p>
       <p class="gap-means">${esc(w.t)}</p>
@@ -834,7 +877,7 @@ function footerView(st, w) {
         ${!a.ok && st.t !== 'sbuild' && w.ex ? `<small>${esc(w.ex)}</small>` : ''}
         ${mixUp(st, w)}</div>
     </div>
-    <button class="btn ${a.ok ? 'btn-green' : 'btn-red'}" data-act="next">${a.ok ? 'Дальше' : 'Понятно'}</button></div></footer>`;
+    ${!a.ok ? whyBtn() : ''}<button class="btn ${a.ok ? 'btn-green' : 'btn-red'}" data-act="next">${a.ok ? 'Дальше' : 'Понятно'}</button></div></footer>`;
 }
 
 // после ошибки: что на самом деле значит выбранное слово и чем отличается нужное
@@ -931,7 +974,7 @@ function dropFromLesson(id) {
 // ---------- теория ----------
 // мини-Markdown: # ## ###, абзацы, списки - и 1., таблицы |, цитаты >, **жирный**, *курсив*, `код`
 function inlineMd(t) {
-  return esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/(^|[^*])\*(?!\s)(.+?)\*/g, '$1<i>$2</i>').replace(/`(.+?)`/g, '<code>$1</code>');
+  return esc(t).replace(/(^|[\s(«*])-(?=[a-z])/g, '$1-\u2060').replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/(^|[^*])\*(?!\s)(.+?)\*/g, '$1<i>$2</i>').replace(/`(.+?)`/g, '<code>$1</code>');
 }
 function mdToHtml(md) {
   const lines = md.replace(/\r/g, '').split('\n'), out = [];
@@ -991,7 +1034,7 @@ function renderTheory(arg) {
   if (topic) {
     const i = list.indexOf(topic), prev = list[i - 1], next = list[i + 1], read = theoryRead()[topic.id];
     return `<header class="page-head"><a class="icon-btn" href="${D().course?.length ? '#/theory/notes' : '#/theory'}" aria-label="Назад">${IC.back}</a><h1 class="grow">${esc(topic.title)}</h1></header>
-      ${topic.sub ? `<p class="lead">${esc(topic.sub)}</p>` : ''}
+      ${topic.sub ? `<p class="lead">${esc(topic.sub)}</p>` : ''}${selTip()}
       <article class="md">${mdToHtml(topic.md)}</article>
       <div class="th-foot">
         <button class="btn ${read ? 'btn-ghost' : 'btn-green'} btn-wide" data-act="th-read" data-id="${esc(topic.id)}">${read ? '✓ Прочитано' : 'Отметить прочитанным'}</button>
@@ -1003,11 +1046,10 @@ function renderTheory(arg) {
   }
   const readN = list.filter((x) => theoryRead()[x.id]).length;
   return `<header class="page-head">${D().course?.length ? `<a class="icon-btn" href="#/theory" aria-label="Назад">${IC.back}</a>` : ''}<h1 class="grow">${D().course?.length ? 'Конспекты' : 'Теория'}</h1>${list.length ? `<span class="th-count">${readN} / ${list.length}</span>` : ''}</header>
-    ${list.length ? `<p class="lead">${S.lang === 'ru' ? 'Откуда берутся старинные слова и как их разгадывать.' : S.lang === 'en' ? 'Твоя теория из Notion: грамматика, времена, конструкции.' : 'Грамматика и правила — коротко, с примерами.'}</p>
-    <div class="th-list">${list.map((x, i) => `${x.group && x.group !== list[i - 1]?.group ? `<h2 class="th-group">${esc(x.group)}</h2>` : ''}<a class="th-item ${theoryRead()[x.id] ? 'read' : ''}" href="#/theory/${x.id}">
+    ${list.length ? `<div class="th-list">${list.map((x, i) => `${x.group && x.group !== list[i - 1]?.group ? `<h2 class="th-group">${esc(x.group)}</h2>` : ''}<a class="th-item ${theoryRead()[x.id] ? 'read' : ''}" href="#/theory/${x.id}">
       <span class="th-num">${theoryRead()[x.id] ? IC.check : i + 1}</span>
       <span class="th-txt"><b>${esc(x.title)}</b>${x.sub ? `<small>${esc(x.sub)}</small>` : ''}</span>${IC.chevron}</a>`).join('')}</div>`
-    : `<div class="empty">${cat('think', 100)}<p>${S.lang === 'en' ? 'Сюда переедет твоя теория из Notion — как только откроешь доступ к странице.' : 'Теория скоро появится.'}</p></div>`}`;
+    : `<div class="empty">${sign('talk')}<p>${S.lang === 'en' ? 'Сюда переедет твоя теория из Notion — как только откроешь доступ к странице.' : 'Теория скоро появится.'}</p></div>`}`;
 }
 
 // ---------- курс: уровни, темы, тесты ----------
@@ -1026,58 +1068,61 @@ const levelDone = (l) => l.topics.filter((t) => ['ok', 'retest'].includes(topicS
 const pctOf = (a, b) => (b ? Math.round((a / b) * 100) : 0);
 const STATE_NOTE = { new: 'Не проходил', weak: 'Нужно подтянуть', ok: 'Усвоено', retest: 'Пора перепроверить' };
 
-function topicRow(t) {
-  const st = topicState(t.id), r = courseRec().t[t.id];
-  return `<a class="th-item cq-row cq-${st}" href="#/theory/${t.id}">
-    <span class="th-num">${st === 'ok' ? IC.check : r ? `${r.last}` : '·'}</span>
-    <span class="th-txt"><b>${esc(t.title)}</b><small>${STATE_NOTE[st]}${r && st !== 'new' ? `, последний тест ${r.last} %` : ''}</small></span>${IC.chevron}</a>`;
+// Уровень, чью теорию показывать: мой, а если его ещё нет — ближайший ниже
+function theoryLevel() {
+  const list = D().course || [], n = FLOW_LEVELS.indexOf(stageId());
+  return list.filter((l) => FLOW_LEVELS.indexOf(l.id) <= n).pop() || list[0] || null;
+}
+// Что прогонять сейчас: пройденные темы моего уровня и ниже; сначала слабые, потом те, что пора проверить, потом самые давние
+function runPool() {
+  const n = FLOW_LEVELS.indexOf(theoryLevel()?.id), order = { weak: 0, retest: 1, ok: 2 }, rec1 = courseRec().t;
+  return (D().course || []).filter((l) => FLOW_LEVELS.indexOf(l.id) <= n).flatMap((l) => l.topics).filter((x) => topicState(x.id) !== 'new')
+    .sort((a, b) => order[topicState(a.id)] - order[topicState(b.id)] || (rec1[a.id].at || 0) - (rec1[b.id].at || 0));
+}
+
+function topicRow(t, i) {
+  const st = topicState(t.id), r = courseRec().t[t.id], n = i + 1;
+  const mark = st === 'ok' ? IC.check : st === 'retest' ? NAV_IC.again : r ? r.last : n;
+  return `<a class="tp-row cq-${st}" href="#/theory/${t.id}"><span class="tp-mark" title="${STATE_NOTE[st]}">${mark}</span><b>${esc(t.title)}</b>${r ? `<small>${r.n} ${plural(r.n, 'раз', 'раза', 'раз')}</small>` : ''}${IC.chevron}</a>`;
 }
 
 function renderCourse(arg) {
   const levels = D().course;
   if (arg === 'quiz') return quiz ? renderQuiz() : (setTimeout(() => go('#/theory')), '');
-  const level = arg?.startsWith('lvl-') && levels.find((l) => l.id === arg.slice(4));
+  const topic0 = arg && !arg.startsWith('lvl-') && courseTopic(arg);
+  const level = topic0 ? null : levels.find((l) => l.id === arg?.slice(4)) || theoryLevel();
   if (level) {
-    const done = levelDone(level), placed = courseRec().placed[level.id];
-    const by = (st) => level.topics.filter((t) => topicState(t.id) === st);
-    const block = (title, list) => (list.length ? `<h2 class="th-group">${title}</h2><div class="th-list">${list.map(topicRow).join('')}</div>` : '');
-    return `<header class="page-head"><a class="icon-btn" href="#/theory" aria-label="Назад">${IC.back}</a><h1 class="grow">${level.id}. ${esc(level.name)}</h1><span class="th-count">${done} / ${level.topics.length}</span></header>
-      <div class="cq-level-bar"><div class="progress"><i style="width:${pctOf(done, level.topics.length)}%"></i></div><b>${pctOf(done, level.topics.length)} %</b></div>
-      ${placed ? '' : `<div class="cq-place"><p><b>Входной тест</b><br>По два вопроса на каждую тему. Что уже знаешь, отметится усвоенным, остальное попадёт в список для изучения.</p><button class="btn btn-blue" data-act="cq-place" data-level="${level.id}">Пройти входной тест</button></div>`}
-      ${block('Пора перепроверить', by('retest'))}
-      ${block('Нужно подтянуть', by('weak'))}
-      <h2 class="th-group">Все темы</h2>
-      <div class="th-list">${level.topics.map(topicRow).join('')}</div>`;
+    const done = levelDone(level), placed = courseRec().placed[level.id], pool = runPool(), next = level.topics.find((x) => topicState(x.id) === 'new');
+    const soon = (S.lang === 'en' ? ['A1', 'A2', 'B1', 'B2'] : ['A1', 'A2', 'B1']).filter((x) => !levels.some((l) => l.id === x));
+    return `<header class="page-head"><h1>Теория</h1><nav class="pills">${levels.map((l) => `<a href="#/theory/lvl-${l.id}" ${l.id === level.id ? 'aria-current="page"' : ''}>${l.id}</a>`).join('')}${soon.map((x) => `<span title="Ещё нет">${x}</span>`).join('')}</nav></header>
+      <section class="hero rm-theory">
+        ${sign('theory')}<p class="tl-num"><strong>${done}</strong><span>из ${level.topics.length} тем</span></p>
+        <div class="progress"><i style="width:${pctOf(done, level.topics.length)}%"></i></div>
+        <div class="tl-acts">${pool.length ? `<button class="tl-btn" data-act="run-start">${NAV_IC.again}<span>Прогнать</span></button>` : ''}
+        ${next ? `<a class="tl-btn ${pool.length ? 'is-light' : ''}" href="#/theory/${next.id}">${done ? 'Новая тема' : 'Первая тема'}</a>` : ''}
+        ${placed || done ? '' : `<button class="tl-btn is-light" data-act="cq-place" data-level="${level.id}">Входной тест</button>`}</div>
+      </section>
+      <div class="tp-list">${level.topics.map(topicRow).join('')}</div>
+      ${(D().theory || []).length ? `<a class="tp-row is-notes" href="#/theory/notes"><b>Мои конспекты</b><small>${D().theory.length}</small>${IC.chevron}</a>` : ''}`;
   }
   const topic = arg && courseTopic(arg);
   if (topic) {
     const list = levels.find((l) => l.id === topic.level).topics, i = list.findIndex((t) => t.id === topic.id);
     const prev = list[i - 1], next = list[i + 1], r = courseRec().t[topic.id], st = topicState(topic.id);
-    return `<header class="page-head"><a class="icon-btn" href="#/theory/lvl-${topic.level}" aria-label="Назад">${IC.back}</a><h1 class="grow">${esc(topic.title)}</h1></header>
-      <p class="lead">${esc(topic.sub)}</p>
-      ${r ? `<div class="cq-result cq-${st}"><b>${r.last} %</b><span>${STATE_NOTE[st]}. Тестов пройдено: ${r.n}, лучший результат ${r.best} %.</span></div>` : ''}
+    return `<header class="page-head"><a class="icon-btn" href="#/theory/lvl-${topic.level}" aria-label="Назад">${IC.back}</a><h1 class="grow">${esc(topic.title)}</h1>${askBtn()}</header>
+      <div class="tp-top"><p class="lead">${esc(topic.sub)}</p>${r ? `<span class="tp-res cq-${st}">${r.last} %</span>` : ''}</div>
+      ${selTip()}
       <article class="md">${mdToHtml(topic.md)}</article>
       <div class="th-foot">
-        <button class="btn btn-green btn-wide" data-act="cq-start" data-id="${topic.id}">${r ? 'Пройти тест ещё раз' : 'Пройти тест'}</button>
+        <button class="btn btn-green btn-wide" data-act="cq-start" data-id="${topic.id}">${r ? 'Прогнать ещё раз' : 'Проверить себя'}</button>
         <div class="th-nav">
           ${prev ? `<a class="btn btn-ghost" href="#/theory/${prev.id}">${IC.back}<span>Назад</span></a>` : '<span></span>'}
           ${next ? `<a class="btn btn-blue" href="#/theory/${next.id}"><span>Дальше</span>${IC.chevron}</a>` : ''}
         </div>
       </div>`;
   }
-  const known = new Set(levels.map((l) => l.id));
-  const soon = (S.lang === 'en' ? ['A1', 'A2', 'B1', 'B2'] : ['A1', 'A2', 'B1']).filter((x) => !known.has(x));
-  return `<header class="page-head"><h1>Теория</h1></header>
-    <p class="lead">Темы по уровням. После каждой темы тест: видно, что усвоено, а что нужно подтянуть.</p>
-    <div class="cq-levels">
-      ${levels.map((l) => { const done = levelDone(l); return `<a class="cq-level" href="#/theory/lvl-${l.id}">
-        <span class="cq-badge">${l.id}</span>
-        <span class="cq-level-txt"><b>${esc(l.name)}</b><small>${done} из ${l.topics.length} тем усвоено</small><span class="progress"><i style="width:${pctOf(done, l.topics.length)}%"></i></span></span>${IC.chevron}</a>`; }).join('')}
-      ${soon.map((id) => `<div class="cq-level is-soon"><span class="cq-badge">${id}</span><span class="cq-level-txt"><b>${LEVEL_TITLES[id]}</b><small>Темы этого уровня скоро появятся</small></span></div>`).join('')}
-    </div>
-    ${(D().theory || []).length ? `<a class="th-item cq-notes" href="#/theory/notes"><span class="th-num">${IC.theory || ''}</span><span class="th-txt"><b>Конспекты</b><small>${S.lang === 'en' ? 'Твоя теория из Notion' : 'Короткие справки по грамматике'}: ${D().theory.length} тем</small></span>${IC.chevron}</a>` : ''}`;
+  return '';
 }
-const LEVEL_TITLES = { A1: 'Начальный', A2: 'Элементарный', B1: 'Средний', B2: 'Выше среднего' };
 
 function prepare(topicId, q) {
   const [kind] = q;
@@ -1089,6 +1134,10 @@ function startQuiz(kind, id) {
   if (kind === 'topic') {
     const t = courseTopic(id);
     quiz = { kind, topicId: id, level: t.level, qs: shuffle([...t.q]).slice(0, QUIZ_SIZE).map((q) => prepare(id, q)) };
+  } else if (kind === 'run') {
+    const picked = runPool().slice(0, 3);
+    if (!picked.length) return toast('Сначала пройди хотя бы одну тему');
+    quiz = { kind, level: theoryLevel().id, qs: shuffle(picked.flatMap((x) => shuffle([...x.q]).slice(0, 4).map((q) => prepare(x.id, q)))) };
   } else {
     const level = D().course.find((l) => l.id === id);
     quiz = { kind, level: id, qs: level.topics.flatMap((t) => shuffle([...t.q]).slice(0, 2).map((q) => prepare(t.id, q))) };
@@ -1115,11 +1164,11 @@ function renderQuiz() {
   const ready = q.kind === 'c' ? quiz.sel !== null : q.kind === 't' ? true : quiz.picked.length > 0;
   const task = q.task || { c: 'Выбери верный вариант', t: 'Напиши ответ', b: `Собери фразу ${LANGS[S.lang].in}` }[q.kind];
   return `<div class="cq-quiz">
-    <div class="cq-top"><button class="icon-btn" data-act="cq-quit" aria-label="Закончить тест">${IC.close || '✕'}</button><div class="progress"><i style="width:${flow ? Math.round((flow.lv % 1) * 100) : pctOf(quiz.i, quiz.qs.length)}%"></i></div><b>${flow ? `${flowLevel(flow.lv)}${flow.run > 1 ? `, ${flow.run} подряд` : ''}` : `${quiz.i + 1} / ${quiz.qs.length}`}</b></div>
+    <div class="cq-top"><button class="icon-btn" data-act="cq-quit" aria-label="Закончить тест">${IC.close || '✕'}</button><div class="progress"><i style="width:${flow ? Math.round((flow.lv % 1) * 100) : pctOf(quiz.i, quiz.qs.length)}%"></i></div><b>${flow ? `${flowLevel(flow.lv)}${flow.run > 1 ? `, ${flow.run} подряд` : ''}` : `${quiz.i + 1} / ${quiz.qs.length}`}</b>${askBtn()}</div>
     <p class="cq-task">${task}${S.lang === 'es' && q.kind === 'b' ? '' : ''}</p>
     <h2 class="cq-q">${esc(q.text)}</h2>
     ${body}
-    ${done ? `<div class="cq-fb ${last.ok ? 'ok' : 'bad'}"><b>${last.ok ? 'Верно' : 'Неверно'}</b>${last.ok ? '' : `<span>Правильно: ${esc(last.right)}</span>`}${q.why ? `<small class="cq-why">${esc(q.why)}</small>` : ''}</div>` : ''}
+    ${done ? `<div class="cq-fb ${last.ok ? 'ok' : 'bad'}"><b>${last.ok ? 'Верно' : 'Неверно'}</b>${last.ok ? '' : `<span>Правильно: ${esc(last.right)}</span>`}${q.why ? `<small class="cq-why">${esc(q.why)}</small>` : ''}${!last.ok ? whyBtn() : ''}</div>` : ''}
     <button class="btn ${done ? (last.ok ? 'btn-green' : 'btn-red') : 'btn-green'} btn-wide" data-act="${done ? 'cq-next' : 'cq-check'}" ${!done && !ready ? 'disabled' : ''}>${done ? 'Дальше' : 'Проверить'}</button>
   </div>`;
 }
@@ -1130,8 +1179,9 @@ function checkQuiz() {
   else if (q.kind === 't') { given = ($('#cq-typed')?.value || '').trim(); quiz.typed = given; right = q.accept[0]; ok = q.accept.some((a) => norm(a) === norm(given)); if (!given) return; }
   else { given = quiz.picked.map((i) => q.tiles.find((t) => t.i === i).w).join(' '); right = q.right; ok = norm(given) === norm(right); }
   quiz.answered = true;
-  quiz.log.push({ topicId: q.topicId, text: q.text, given, right, ok });
-  if (quiz.kind === 'flow') { flowGrade(q, ok, right); quiz.log = quiz.log.slice(-3); }
+  quiz.log.push({ topicId: q.topicId, text: q.text, given, right, ok, q });
+  if (quiz.kind === 'flow' || quiz.kind === 'drill') flowGrade(q, ok, right);
+  if (quiz.kind === 'flow') quiz.log = quiz.log.slice(-3);
   sfx(ok ? 'ok' : 'bad');
   render();
 }
@@ -1143,7 +1193,17 @@ function finishQuiz() {
     c.t[id] = { last: pct, best: Math.max(old.best || 0, pct), n: (old.n || 0) + 1, at: t, pass, due: pass ? t + RETEST_DAYS[Math.min(pass - 1, RETEST_DAYS.length - 1)] : 0, ...(placed ? { placed: 1 } : {}) };
   };
   if (quiz.kind === 'topic') save1(quiz.topicId, pctOf(quiz.log.filter((x) => x.ok).length, quiz.log.length));
-  else {
+  else if (quiz.kind === 'run') {
+    // прогон: по четыре вопроса на тему. Без ошибок — тема держится дольше, одна ошибка — вернётся завтра, больше — снова учить
+    const by = {};
+    for (const x of quiz.log) (by[x.topicId] ||= []).push(x.ok);
+    for (const [id, oks] of Object.entries(by)) {
+      const bad = oks.filter((x) => !x).length;
+      if (bad !== 1) save1(id, pctOf(oks.length - bad, oks.length));
+      else c.t[id] = { ...c.t[id], n: (c.t[id].n || 0) + 1, at: t, ...(c.t[id].last >= PASS ? { due: t + 1 } : {}) };
+    }
+    c.runs = (c.runs || 0) + 1;
+  } else {
     const byTopic = {};
     for (const x of quiz.log) (byTopic[x.topicId] ||= []).push(x.ok);
     for (const [id, oks] of Object.entries(byTopic)) if (!c.t[id] || c.t[id].placed) save1(id, pctOf(oks.filter(Boolean).length, oks.length), true);
@@ -1153,25 +1213,28 @@ function finishQuiz() {
   save();
 }
 function renderQuizEnd() {
-  if (!quiz.saved) finishQuiz();
+  if (!quiz.saved && quiz.kind !== 'drill') finishQuiz();
   const right = quiz.log.filter((x) => x.ok).length, pct = pctOf(right, quiz.log.length), wrong = quiz.log.filter((x) => !x.ok);
-  const level = D().course.find((l) => l.id === quiz.level);
-  const verdict = quiz.kind === 'place'
+  const level = D().course?.find((l) => l.id === quiz.level);
+  const verdict = quiz.kind === 'run' || quiz.kind === 'drill' ? '' : quiz.kind === 'place'
     ? `Усвоено тем: ${levelDone(level)} из ${level.topics.length}. Остальные ждут в списке «Нужно подтянуть».`
     : pct >= PASS ? 'Тема усвоена. Она вернётся на короткую перепроверку позже.' : `Для зачёта нужно ${PASS} %. Перечитай теорию и попробуй ещё раз.`;
   return `<div class="cq-quiz cq-end">
-    ${cat(pct >= PASS ? 'happy' : 'think', 110)}
+    ${sign('talk')}
     <div class="cq-score ${pct >= PASS ? 'ok' : 'bad'}">${pct} %</div>
     <p class="cq-verdict">${right} из ${quiz.log.length} верно. ${verdict}</p>
-    ${wrong.length ? `<h2 class="th-group">Ошибки</h2><div class="cq-mistakes">${wrong.map((x) => `<div class="cq-mistake"><b>${esc(x.text)}</b><span class="bad">Твой ответ: ${esc(x.given || 'нет ответа')}</span><span class="ok">Правильно: ${esc(x.right)}</span>${quiz.kind === 'place' ? `<a href="#/theory/${x.topicId}">${esc(courseTopic(x.topicId).title)}</a>` : ''}</div>`).join('')}</div>` : ''}
+    ${quiz.kind === 'run' ? `<div class="th-list">${[...new Set(quiz.log.map((x) => x.topicId))].map((id) => topicRow(courseTopic(id))).join('')}</div>` : ''}
+    ${wrong.length ? `<h2 class="th-group">Ошибки</h2><div class="cq-mistakes">${wrong.map((x) => `<div class="cq-mistake"><b>${esc(x.text)}</b><span class="bad">Твой ответ: ${esc(x.given || 'нет ответа')}</span><span class="ok">Правильно: ${esc(x.right)}</span><span class="cq-m-acts">${skillAi() ? `<button class="why" data-act="ask-mistake" data-i="${quiz.log.indexOf(x)}">Почему?</button>` : ''}${quiz.kind !== 'topic' && x.topicId ? `<a href="#/theory/${x.topicId}">${esc(courseTopic(x.topicId).title)}</a>` : ''}</span></div>`).join('')}</div>` : ''}
     <div class="th-foot">
       ${quiz.kind === 'topic' ? `<button class="btn btn-green btn-wide" data-act="cq-start" data-id="${quiz.topicId}">Пройти ещё раз</button><a class="btn btn-ghost btn-wide" href="#/theory/${quiz.topicId}">К теории темы</a>` : ''}
-      <a class="btn btn-blue btn-wide" href="#/theory/lvl-${quiz.level}">К темам уровня ${quiz.level}</a>
+      ${quiz.kind === 'run' && runPool().length ? '<button class="btn btn-green btn-wide" data-act="run-start">Прогнать ещё</button>' : ''}
+      ${quiz.kind === 'drill' ? '<a class="btn btn-green btn-wide" href="#/learn">Готово</a>' : `<a class="btn btn-ghost btn-wide" href="#/theory/lvl-${quiz.level}">К темам ${quiz.level}</a>`}
     </div>
   </div>`;
 }
 document.addEventListener('keydown', (e) => {
-  if (!quiz || route()[1] !== 'quiz' || quiz.i >= quiz.qs.length) return;
+  if (talk || !quiz || route()[1] !== 'quiz' || quiz.i >= quiz.qs.length) return;
+  if (e.key === 'Enter' && e.target.closest?.('button, a') && !e.target.closest('.choice, .tile')) return;
   if (e.key === 'Enter') { e.preventDefault(); return quiz.answered ? actions['cq-next']() : checkQuiz(); }
   if (!quiz.answered && quizQ().kind === 'c' && /^[1-4]$/.test(e.key)) { quiz.sel = quizQ().options[+e.key - 1] ?? quiz.sel; render(); }
 });
@@ -1209,7 +1272,7 @@ function phraseIntroView(w) {
   const r = rec(w.id);
   return `
     <h1 class="ex-title"><span class="tag-new">Новая фраза</span></h1>
-    <div class="speaker-row">${cat('happy', 96)}
+    <div class="speaker-row">
       <div class="bubble bubble-word"><div class="bw-line">${say(w.id, 'say-lg')}<span class="bw-word phrase">${esc(w.w)}</span></div></div>
     </div>
     <div class="intro-card">
@@ -1227,8 +1290,8 @@ function phraseChoiceView(st, w) {
     st.opts = shuffle([w, ...[...same, ...rest].slice(0, 3)]).map((x) => x.id);
   }
   const prompt = reverse
-    ? `<h1 class="ex-title">Как это сказать ${LANGS[S.lang].in}?</h1><div class="speaker-row">${cat('think', 96)}<div class="bubble bubble-word"><span class="bw-word ru">${esc(w.t)}</span></div></div>`
-    : `<h1 class="ex-title">Что значит эта фраза?</h1><div class="speaker-row">${cat('idle', 96)}<div class="bubble bubble-word"><div class="bw-line">${say(w.id, 'say-lg')}<span class="bw-word phrase">${esc(w.w)}</span></div></div></div>`;
+    ? `<h1 class="ex-title">Как это сказать ${LANGS[S.lang].in}?</h1><div class="speaker-row"><div class="bubble bubble-word"><span class="bw-word ru">${esc(w.t)}</span></div></div>`
+    : `<h1 class="ex-title">Что значит эта фраза?</h1><div class="speaker-row"><div class="bubble bubble-word"><div class="bw-line">${say(w.id, 'say-lg')}<span class="bw-word phrase">${esc(w.w)}</span></div></div></div>`;
   const a = lesson.answered;
   return `${prompt}
     <div class="choices one">${st.opts.map((id, i) => {
@@ -1250,7 +1313,7 @@ function phraseBuildView(st, w) {
   }
   const a = lesson.answered;
   return `<h1 class="ex-title">${sentence ? 'Переведи предложение' : 'Собери фразу'}</h1>
-    <div class="speaker-row">${cat('think', 96)}<div class="bubble bubble-word"><span class="bw-word ru">${esc(sentence ? w.exr : w.t)}</span></div></div>
+    <div class="speaker-row"><div class="bubble bubble-word"><span class="bw-word ru">${esc(sentence ? w.exr : w.t)}</span></div></div>
     <div class="build-answer ${a ? (a.ok ? 'right' : 'wrong') : ''}">${st.picked.map((i) => `<button class="tile" data-act="tile-back" data-i="${i}" ${a ? 'disabled' : ''}>${esc(st.bank[i].text)}</button>`).join('')}</div>
     <div class="build-bank">${st.bank.map((b) => { const used = st.picked.includes(b.i); return `<button class="tile ${used ? 'used' : ''}" data-act="tile" data-i="${b.i}" ${used || a ? 'disabled' : ''}>${esc(b.text)}</button>`; }).join('')}</div>`;
 }
@@ -1259,7 +1322,7 @@ const phraseRow = (x) => `<div class="phrase-row" data-act="word" data-id="${esc
   <div class="pr-main"><b>${esc(x.w)}</b><span>${esc(x.t)}</span>${x.note ? `<small>${esc(x.note)}</small>` : ''}</div>
   ${statusMark(x.id)}</div>`;
 function renderPhrases(arg) {
-  if (!hasPhrases()) return `<div class="empty">${cat('think', 90)}<p>Фразы скоро появятся</p></div>`;
+  if (!hasPhrases()) return `<div class="empty">${sign('talk')}<p>Фразы скоро появятся</p></div>`;
   const db = D();
   if (arg && db.phCats.some((c) => c.id === arg)) {
     const c = db.phCats.find((x) => x.id === arg), list = db.phrases.filter((x) => x.cat === arg), cn = phraseCounts(list), done = cn.learned + cn.learning;
@@ -1277,7 +1340,6 @@ function renderPhrases(arg) {
   }
   const cn = phraseCounts(db.phrases), due = phraseDue().length;
   return `<header class="page-head"><h1>Фразы</h1></header>
-    <p class="lead">Устойчивые выражения — как на самом деле говорят ${S.lang === 'en' ? 'англичане и американцы' : 'испанцы'}.</p>
     <div class="dict-stats">
       <div><b class="c-green">${cn.learned}</b><small>выучено</small></div>
       <div><b class="c-orange">${cn.learning}</b><small>закрепляю</small></div>
@@ -1321,7 +1383,7 @@ function verbIntroView(w) {
   const r = rec(w.id);
   return `
     <h1 class="ex-title"><span class="tag-new">Новый глагол</span></h1>
-    <div class="speaker-row">${cat('happy', 96)}
+    <div class="speaker-row">
       <div class="bubble bubble-word"><div class="bw-line">${say(w.id, 'say-lg')}<span class="bw-word">${esc(w.v1)}</span></div><div class="bw-meta">${esc(w.t)}</div></div>
     </div>
     <div class="triplet">
@@ -1344,7 +1406,7 @@ function verbChoiceView(st, w) {
   }
   const a = lesson.answered;
   return `<h1 class="ex-title">Выбери правильные формы</h1>
-    <div class="speaker-row">${cat('think', 96)}<div class="bubble bubble-word"><span class="bw-word">${esc(w.v1)}</span><div class="bw-meta">${esc(w.t)}</div></div></div>
+    <div class="speaker-row"><div class="bubble bubble-word"><span class="bw-word">${esc(w.v1)}</span><div class="bw-meta">${esc(w.t)}</div></div></div>
     <div class="choices one">${st.opts.map((o, i) => {
       let cls = lesson.sel === String(i) ? 'sel' : '';
       if (a) cls = i === st.correct ? 'right' : String(i) === lesson.sel ? 'wrong' : '';
@@ -1356,7 +1418,7 @@ function verbFormsView(w) {
   const cell = (n, label, val, id, ok) => `<label class="form-cell ${a ? (ok ? 'right' : 'wrong') : ''}"><small>${n} форма · ${label}</small>
     <input id="${id}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" lang="en" value="${esc(val || '')}" ${a ? 'disabled' : ''} placeholder="?"></label>`;
   return `<h1 class="ex-title">Напиши 2-ю и 3-ю форму</h1>
-    <div class="speaker-row">${cat('think', 96)}<div class="bubble bubble-word"><span class="bw-word">${esc(w.v1)}</span><div class="bw-meta">${esc(w.t)}</div></div></div>
+    <div class="speaker-row"><div class="bubble bubble-word"><span class="bw-word">${esc(w.v1)}</span><div class="bw-meta">${esc(w.t)}</div></div></div>
     <form class="forms" data-form="type">
       <div class="form-cell fixed"><small>1 форма</small><b>${esc(w.v1)}</b></div>
       ${cell(2, 'Past Simple', a?.f2, 'f2', a?.ok2)}
@@ -1365,12 +1427,11 @@ function verbFormsView(w) {
     </form>`;
 }
 function renderVerbs() {
-  if (!hasVerbs()) return `<div class="empty">${cat('think', 90)}<p>Три формы глагола есть только в английском</p></div>`;
+  if (!hasVerbs()) return `<div class="empty">${sign('talk')}<p>Три формы глагола есть только в английском</p></div>`;
   const all = D().verbs, c = verbStatusList(all), due = verbDue().length;
   const tab = vv.tab, list = all.filter((v) => tab === 'all' || String(v.tier) === tab);
   return `
     <header class="page-head"><h1>Глаголы</h1></header>
-    <p class="lead">Неправильные глаголы: учим сразу все три формы.</p>
     <div class="dict-stats">
       <div><b class="c-green">${c.learned}</b><small>выучено</small></div>
       <div><b class="c-orange">${c.learning}</b><small>закрепляю</small></div>
@@ -1413,7 +1474,7 @@ function renderLessonEnd() {
   const learnedNow = lesson.newIds.filter((id) => status(id) !== 'new').length;
   app.innerHTML = `
     <main class="lesson-end">
-      <div class="end-hero">${cat(acc >= 70 ? 'happy' : 'idle', 150)}</div>
+      <div class="end-hero">${sign('talk')}</div>
       <h1>${acc >= 90 ? 'Урок пройден идеально!' : acc >= 70 ? 'Урок пройден!' : 'Хорошая тренировка!'}</h1>
       <p class="end-sub">${lesson.consolidate ? `Осталось закрепить: ${count(lesson.kind === 'phrase' ? D().phrases.filter((x) => status(x.id) === 'learning').length : lesson.kind === 'verb' ? D().verbs.filter((x) => status(x.id) === 'learning').length : learningWords().length, lesson.kind || 'word')}` : lesson.kind ? `Теперь закрепи ${lesson.kind === 'phrase' ? 'их' : 'эти глаголы'} — кнопка «Закрепить» на странице ${lesson.kind === 'phrase' ? 'фраз' : 'глаголов'}` : `Начато сегодня: ${count(dayStat().n)}`}</p>
       <div class="end-stats">
@@ -1450,7 +1511,7 @@ function wordRow(w) {
 }
 function listHTML() {
   const list = filterWords();
-  if (!list.length) return `<div class="empty">${cat('think', 90)}<p>${wv.q ? 'Ничего не нашлось' : wv.seg === 'star' ? 'Отмечай слова звёздочкой — они соберутся здесь' : 'Пока пусто'}</p></div>`;
+  if (!list.length) return `<div class="empty">${sign('talk')}<p>${wv.q ? 'Ничего не нашлось' : wv.seg === 'star' ? 'Отмечай слова звёздочкой — они соберутся здесь' : 'Пока пусто'}</p></div>`;
   return `<p class="list-count">${words(list.length)}</p>` + list.slice(0, wv.limit).map(wordRow).join('') +
     (list.length > wv.limit ? `<button class="btn btn-ghost btn-wide" data-act="more-rows">Показать ещё ${list.length - wv.limit}</button>` : '');
 }
@@ -1459,7 +1520,7 @@ afterRender.cats = () => {
   input?.addEventListener('input', () => {
     wv.q = input.value; wv.limit = 120;
     $('#wlist').innerHTML = wv.q.trim() ? listHTML() : '';
-    $('#cat-tiles')?.classList.toggle('hidden', !!wv.q.trim());
+    $('#word-levels')?.classList.toggle('hidden', !!wv.q); $('#cat-tiles')?.classList.toggle('hidden', !!wv.q.trim());
   });
 };
 
@@ -1477,7 +1538,7 @@ function renderCardSession() {
   if (c.i >= c.ids.length) {
     app.innerHTML = `
       <main class="lesson-end">
-        <div class="end-hero">${cat('happy', 140)}</div>
+        <div class="end-hero">${sign('talk')}</div>
         <h1>Колода пройдена!</h1>
         <div class="end-stats two">
           <div class="end-stat green"><small>Знаю</small><b>${c.know.length}</b></div>
@@ -1579,27 +1640,26 @@ function renderProfile() {
   const wd = ['вс', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'];
   return `
     <header class="profile-head">
-      <div class="avatar">${cat('happy', 104)}</div>
-      <div><h1>Мой профиль</h1><p>${LANGS[S.lang].flag}<span>${LANGS[S.lang].name} · уровень ${lp.level}</span></p></div>
+      <div><h1>Мой профиль</h1><p>${LANGS[S.lang].flag}<span>${LANGS[S.lang].name} · ${S.lang === 'ru' ? 'родной' : stageId()}</span></p></div>
     </header>
     <h2 class="h2">Статистика</h2>
     <section class="stat-grid">
-      <div class="stat-box">${ICON.book}<div><b>${c.learned}</b><small>выучено из ${c.total}</small></div></div>
-      <div class="stat-box">${ICON.words}<div><b>${c.new}</b><small>осталось</small></div></div>
-      <div class="stat-box">${ICON.target}<div><b>+${dayStat().n}</b><small>сегодня</small></div></div>
-      <div class="stat-box">${ICON.repeat}<div><b>+${week}</b><small>за 7 дней</small></div></div>
+      <div class="stat-box"><div><b>${c.learned}</b><small>выучено из ${c.total}</small></div></div>
+      <div class="stat-box"><div><b>${c.new}</b><small>осталось</small></div></div>
+      <div class="stat-box"><div><b>+${dayStat().n}</b><small>сегодня</small></div></div>
+      <div class="stat-box"><div><b>+${week}</b><small>за 7 дней</small></div></div>
     </section>
     <h2 class="h2">Новые слова по дням</h2>
     <section class="box week">${last.map((d) => { const v = perDay(d); return `<div class="wk"><b class="wk-n">${v || ''}</b><div class="wk-bar"><i style="height:${Math.max(6, (v / maxN) * 100)}%" class="${v ? 'on' : ''}"></i></div><small>${wd[new Date(d * 864e5).getUTCDay()]}</small></div>`; }).join('')}</section>
 
     <h2 class="h2">Язык</h2>
     <section class="lang-grid">${Object.entries(LANGS).map(([id, l]) => `
-      <button class="pick-card ${S.lang === id ? 'sel' : ''}" data-act="switch-lang" data-lang="${id}">${l.flag}<span><b>${l.name}</b><small>${S.langs[id]?.level ? `уровень ${S.langs[id].level}` : 'начать'}</small></span></button>`).join('')}</section>
+      <button class="pick-card ${S.lang === id ? 'sel' : ''}" data-act="switch-lang" data-lang="${id}">${l.flag}<span><b>${l.name}</b><small>${S.langs[id]?.level ? (id === 'ru' ? 'родной' : stageId(id)) : 'начать'}</small></span></button>`).join('')}</section>
 
     <h2 class="h2">Настройки · ${LANGS[S.lang].name}</h2>
     <section class="box settings">
-      <div class="set-col"><span>Мой уровень — для кнопки «Учить новые слова»</span>
-        <div class="seg-row">${LANGS[S.lang].levels.map((lv) => `<button class="${lp.level === lv ? 'on' : ''}" data-act="set-level" data-level="${lv}">${lv}</button>`).join('')}</div></div>
+      ${S.lang === 'ru' ? `<div class="set-col"><span>Какие слова учить</span>
+        <div class="seg-row">${LANGS.ru.levels.map((lv) => `<button class="${lp.level === lv ? 'on' : ''}" data-act="set-level" data-level="${lv}">${levelName(lv)}</button>`).join('')}</div></div>` : ''}
       <div class="set-col"><span>Новых слов в день</span>
         <div class="seg-row">${GOALS.map(([n]) => `<button class="${lp.daily === n ? 'on' : ''}" data-act="set-daily" data-n="${n}">${n}</button>`).join('')}</div></div>
     </section>
@@ -1615,8 +1675,7 @@ function renderProfile() {
       <button class="set-row" data-act="export"><span>Сохранить прогресс в файл</span>${IC.chevron}</button>
       <label class="set-row"><span>Загрузить прогресс из файла</span>${IC.chevron}<input type="file" accept="application/json" id="import-file" hidden></label>
       <button class="set-row danger" data-act="reset-lang"><span>Сбросить прогресс · ${LANGS[S.lang].name}</span>${IC.chevron}</button>
-    </section>
-    <p class="foot-note">Прогресс хранится в этом браузере. Озвучка — нейроголоса Microsoft.</p>`;
+    </section>`;
 }
 const toggleRow = (key, label) => `<button class="set-row" data-act="toggle" data-key="${key}"><span>${label}</span><i class="switch ${S.settings[key] ? 'on' : ''}"></i></button>`;
 afterRender.profile = () => {
@@ -1869,8 +1928,7 @@ function skillsRec() {
 function overallOf(lang = S.lang) {
   const p = S.langs[lang];
   if (!p?.level) return null;
-  const base = baseLv(p, lang), vals = [p.flow?.lv ?? base, ...skillKinds(lang).map((k) => p.skills?.[k]?.lv ?? base)];
-  return vals.reduce((a, b) => a + b, 0) / vals.length;
+  return stageOf(lang) + (lang === S.lang && D() ? Math.min(0.99, levelShare()) : 0);
 }
 function skillStamp() {
   const r = skillsRec(), round = (v) => Math.round(v * 100) / 100;
@@ -1897,17 +1955,16 @@ function historyChart() {
 }
 function renderSkills(arg) {
   if (arg === 'go') return skill ? renderSkill() : (setTimeout(() => go('#/skills')), '');
-  const r = skillsRec(), all = overallOf(), ai = skillAi(), native = S.lang === 'ru';
-  const others = Object.keys(LANGS).filter((l) => S.langs[l]?.level).map((l) => `<span class="sk-lang ${l === S.lang ? 'on' : ''}">${esc(LANGS[l].name)} <b>${l === 'ru' ? 'родной' : langTried(l) ? flowLevel(overallOf(l)) : 'уровня пока нет'}</b></span>`).join('');
-  const row = (lv, title, note, btn) => `<div class="sk-row"><span class="flow-lv">${flowLevel(lv)}</span><span class="flow-text"><b>${title}</b><small>${note}</small><span class="progress"><i style="width:${Math.round((lv % 1) * 100)}%"></i></span></span>${btn}</div>`;
-  const fr = flowRec();
-  return `<div class="sk-langs">${others}</div>
-    <div class="sk-head"><span class="flow-lv big">${flowLevel(all)}</span><span class="flow-text"><b>${native ? 'Русский, родной язык' : `${esc(LANGS[S.lang].name)}: общий уровень`}</b><small>${native || langTried() ? `${Math.round((all % 1) * 100)} % до ${FLOW_LEVELS[clamp(Math.floor(all), 0, 5)]}. Среднее по навыкам и грамматике.` : `Уровень пока не определён. Задания начнутся с ${flowLevel(all)} и станут сложнее, когда ответы это покажут.`}</small></span></div>
-    ${historyChart()}
-    ${ai ? `<button class="btn btn-green btn-wide" data-act="sk-check-all">Проверить уровень: все навыки подряд</button>` : '<p class="sk-note">Тренировка навыков с проверкой работает, когда dLang открыт внутри Дворца, на этаже «Языки». Здесь доступны грамматика и слова.</p>'}
-    <h2 class="h2">Навыки</h2>
-    ${skillKinds().map((k) => row(r[k].lv, SKILLS[k][0], `${SKILLS[k][1]}. Пройдено: ${r[k].n}`, `<button class="btn btn-blue-ghost" data-act="sk-start" data-kind="${k}" ${ai ? '' : 'disabled'}>Тренировать</button>`)).join('')}
-    ${row(fr.lv, 'Грамматика и слова', `Бесконечная тренировка. Решено: ${fr.n}`, '<button class="btn btn-blue-ghost" data-act="flow-start">Тренировать</button>')}`;
+  const r = skillsRec(), ai = skillAi(), native = S.lang === 'ru';
+  const fr = flowRec(), share = levelParts().practice.v;
+  const tile = (lv, title, n, act) => `<button class="pt" ${act}><strong>${native ? '' : flowLevel(lv)}</strong><b>${title}</b><small>${n ? `${n} ${plural(n, 'раз', 'раза', 'раз')}` : 'не начато'}</small><div class="progress"><i style="width:${Math.round((lv % 1) * 100)}%"></i></div></button>`;
+  return `<header class="page-head"><h1>Практика</h1></header>
+    <section class="hero rm-practice">${sign('practice')}<p class="tl-num"><strong>${Math.floor(share * 100)} %</strong><span>${native ? 'пройдено' : `до ${nextId()}`}</span></p>
+      <div class="progress"><i style="width:${share * 100}%"></i></div>
+      <div class="tl-acts"><button class="tl-btn" data-act="flow-start">Начать</button>${ai ? '<button class="tl-btn is-light" data-act="sk-check-all">Проверить все навыки</button>' : ''}</div></section>
+    <section class="pts">${tile(fr.lv, 'Грамматика и слова', fr.n, 'data-act="flow-start"')}${skillKinds().map((k) => tile(r[k].lv, SKILLS[k][0], r[k].n, `data-act="sk-start" data-kind="${k}" ${ai ? '' : 'disabled'}`)).join('')}</section>
+    ${ai ? '' : '<p class="sk-note">Слушание, говорение, чтение и письмо работают внутри Дворца.</p>'}
+    ${native ? '' : historyChart()}`;
 }
 async function startSkill(kind, chain = []) {
   const r = skillsRec()[kind], lang = S.lang;
@@ -1981,9 +2038,9 @@ function skillMic() {
 }
 function renderSkill() {
   const k = skill, name = SKILLS[k.kind][0];
-  const top = `<div class="cq-top"><button class="icon-btn" data-act="sk-quit" aria-label="Закончить">${IC.close || '✕'}</button><div class="progress"><i style="width:${Math.round((k.lv % 1) * 100)}%"></i></div><b>${name}, ${flowLevel(k.lv)}</b></div>`;
-  if (k.stage === 'load') return `<div class="cq-quiz">${top}<div class="sk-wait">${cat('think', 96)}<p>Готовлю задание…</p></div></div>`;
-  if (k.stage === 'error') return `<div class="cq-quiz">${top}<div class="sk-wait">${cat('sad', 96)}<p>Не получилось получить задание.</p><button class="btn btn-green" data-act="sk-start" data-kind="${k.kind}">Попробовать ещё раз</button></div></div>`;
+  const top = `<div class="cq-top"><button class="icon-btn" data-act="sk-quit" aria-label="Закончить">${IC.close || '✕'}</button><div class="progress"><i style="width:${Math.round((k.lv % 1) * 100)}%"></i></div><b>${name}, ${flowLevel(k.lv)}</b>${['load', 'error'].includes(k.stage) ? '' : askBtn()}</div>`;
+  if (k.stage === 'load') return `<div class="cq-quiz">${top}<div class="sk-wait">${sign('talk')}<p>Готовлю задание…</p></div></div>`;
+  if (k.stage === 'error') return `<div class="cq-quiz">${top}<div class="sk-wait">${sign('talk')}<p>Не получилось получить задание.</p><button class="btn btn-green" data-act="sk-start" data-kind="${k.kind}">Попробовать ещё раз</button></div></div>`;
   const done = k.stage === 'done';
   const next = k.chain?.length ? `<button class="btn btn-green btn-wide" data-act="sk-next">Дальше: ${SKILLS[k.chain[0]][0].toLowerCase()}</button>` : `<button class="btn btn-green btn-wide" data-act="sk-start" data-kind="${k.kind}">Ещё задание</button>`;
   const foot = `<div class="sk-level ${k.delta >= 0 ? 'ok' : 'bad'}">Уровень навыка: <b>${lvText(k.after ?? k.lv)}</b> (${k.delta >= 0 ? '+' : '−'}${Math.abs(Math.round((k.delta || 0) * 100))} %)</div><div class="th-foot">${next}<a class="btn btn-ghost btn-wide" href="#/skills">К навыкам</a></div>`;
@@ -2105,13 +2162,199 @@ function flowGrade(q, ok, right) {
   r.seen = r.seen.slice(-80);
   skillStamp();
 }
-function flowCard() {
-  const r = flowRec();
-  return `<button class="flow-card" data-act="flow-start">
-    <span class="flow-lv">${flowLevel(r.lv)}</span>
-    <span class="flow-text"><b>Бесконечная тренировка</b><small>${r.n ? `Решено ${r.n}, верно ${pctOf(r.ok, r.n)} %. Задания подстраиваются под уровень.` : 'Перевод, грамматика и слова. Задания подстраиваются под уровень.'}</small></span>
-    <span class="flow-go">${r.n ? 'Продолжить' : 'Начать'}</span>
-  </button>`;
+// ---------- помощник: объясняет непонятное место и разбирает ошибки ----------
+// Знает, что сейчас на экране и что уже отвечено; разговор хранится в LP().talks (последние 30) и едет между устройствами.
+let talk = null;      // открытый разговор: { id, title, at, msgs: [{ who: 'me' | 'ai', text }], material, selected, busy }
+let marked = '';      // выделенный сейчас текст
+const agentRoot = document.createElement('div');
+agentRoot.id = 'agent';
+document.body.append(agentRoot);
+const askPop = document.createElement('button');
+askPop.id = 'ask-pop';
+askPop.type = 'button';
+askPop.innerHTML = `${NAV_IC.ask}<span>Объяснить</span>`;
+askPop.hidden = true;
+document.body.append(askPop);
+
+const askBtn = () => (skillAi() ? `<button class="icon-btn ask-btn" data-act="ask-here" aria-label="Спросить помощника">${NAV_IC.ask}</button>` : '');
+const whyBtn = () => (skillAi() ? '<button class="why" data-act="ask-why">Почему?</button>' : '');
+const selTip = () => (skillAi() && !S.settings.asked ? `<p class="sel-tip">${NAV_IC.ask}<span>Выдели непонятное место</span></p>` : '');
+
+const EX_NAME = { choice: 'выбрать перевод слова', reverse: 'выбрать слово по переводу', listen: 'узнать слово на слух', type: 'написать слово по переводу', gap: 'вписать слово в предложение', sbuild: 'собрать предложение из слов', match: 'найти пары', intro: 'знакомство с новым словом', vintro: 'три формы неправильного глагола', vchoice: 'выбрать три формы глагола', vforms: 'написать вторую и третью форму глагола', pintro: 'знакомство с фразой', pchoice: 'выбрать перевод фразы', preverse: 'выбрать фразу по переводу', pbuild: 'собрать фразу из слов' };
+const NOT_YET = 'Ученик ещё не ответил: верный ответ не называй, подведи к нему.';
+function lessonText() {
+  const st = step(), w = st?.id && anyWord(st.id), a = lesson.answered;
+  if (!st) return '';
+  const name = (id) => { const x = anyWord(id); return x ? `${x.w} — ${x.t}` : String(id); };
+  const out = [`Упражнение: ${EX_NAME[st.t] || st.t}.`];
+  if (w) {
+    out.push(`Слово или фраза: ${w.w || w.v1} — ${w.t}`);
+    if (w.v2) out.push(`Формы: ${w.v1}, ${w.v2}, ${w.v3}`);
+    if (w.ex) out.push(`Пример: ${w.ex}${w.exr ? ` — ${w.exr}` : ''}`);
+    if (w.note) out.push(`Пометка: ${w.note}`);
+  }
+  if (st.gap) out.push(`Предложение с пропуском: ${st.gap.before}___${st.gap.after}. Нужная форма: ${st.gap.form}`);
+  if (Array.isArray(st.opts)) out.push(`Варианты: ${st.opts.map(name).join('; ')}`);
+  if (st.t === 'match') out.push(`Пары: ${st.ids.map(name).join('; ')}`);
+  if (a) {
+    const own = st.t === 'vchoice' ? st.opts[+lesson.sel] || '' : st.picked?.length ? st.picked.map((i) => st.bank[i].text).join(' ') : a.f2 !== undefined ? `${a.f2}, ${a.f3}` : a.typed || (lesson.sel != null ? (Array.isArray(st.opts) && st.opts.includes(lesson.sel) ? name(lesson.sel) : String(lesson.sel)) : '');
+    out.push(`Ответ ученика: ${own || 'не ответил'}. Засчитан как ${a.ok ? 'верный' : 'неверный'}.`);
+  } else if (!/intro|match/.test(st.t)) out.push(NOT_YET);
+  return out.join('\n');
+}
+function questionText(q, log) {
+  const t = q.topicId && courseTopic(q.topicId);
+  return [t ? `Тема: ${t.title}` : '', `Задание: ${q.task || { c: 'выбрать верный вариант', t: 'написать ответ', b: 'собрать фразу' }[q.kind]}`, q.text,
+    q.options ? `Варианты: ${q.options.join('; ')}` : '', `Верный ответ: ${q.right || q.accept?.join(' / ')}`, q.why ? `Правило: ${q.why}` : '',
+    log ? `Ответ ученика: ${log.given || 'не ответил'}. Засчитан как ${log.ok ? 'верный' : 'неверный'}.` : NOT_YET].filter(Boolean).join('\n');
+}
+function skillText() {
+  const k = skill, done = k.stage === 'done';
+  if (!k.data) return '';
+  if (k.data.text) return [`Текст${k.kind === 'listen' ? ' на слух' : ''}: ${k.data.title}`, k.data.text, ...k.data.qs.map((q, i) => `Вопрос: ${q.q}\nВарианты: ${q.options.join('; ')}${done ? `\nВерно: ${q.right}. Ответ ученика: ${k.picks[i]}` : ''}`), done ? '' : NOT_YET].filter(Boolean).join('\n');
+  return [`Задание: ${k.data.task}`, k.answer ? `Ответ ученика: ${k.answer}` : NOT_YET, k.result ? `Исправленный вариант: ${k.result.fixed}\nОшибки: ${k.result.notes.join('; ')}` : ''].filter(Boolean).join('\n');
+}
+function screenText() {
+  const [page, arg] = route();
+  if (sheetRoot.classList.contains('open')) return $('.sheet').innerText.slice(0, 1500);
+  if (page === 'lesson' && lesson) return lessonText();
+  if (arg === 'quiz' && quiz) { const q = quizQ(); return q ? questionText(q, quiz.answered ? quiz.log[quiz.log.length - 1] : null) : ''; }
+  if (page === 'skills' && arg === 'go' && skill) return skillText();
+  if (page === 'theory' && arg) { const x = courseTopic(arg) || (D().theory || []).find((y) => y.id === arg); if (x) return `Правило «${x.title}»\n${x.md.slice(0, 4500)}`; }
+  return '';
+}
+
+function openTalk({ ask = '', selected = '', material = screenText(), title = '' } = {}) {
+  if (!skillAi()) return toast('Помощник работает внутри Дворца');
+  talk = { id: Date.now().toString(36), at: Date.now(), title: (title || selected || ask || 'Вопрос').replace(/\s+/g, ' ').slice(0, 70), msgs: [], material: material.slice(0, 5000), selected: selected.slice(0, 900), busy: false };
+  paintTalk(true);
+  if (ask) sendAsk(ask);
+}
+function closeTalk() {
+  if (!agentRoot.innerHTML) return;
+  agentRoot.classList.remove('open');
+  document.documentElement.classList.remove('has-agent');
+  setTimeout(() => { if (!agentRoot.classList.contains('open')) agentRoot.innerHTML = ''; }, 300);
+  talk = null;
+}
+const bubble = (m) => (m.who === 'me' ? `<div class="ag-me">${esc(m.text)}</div>` : `<div class="ag-ai md">${m.text ? mdToHtml(m.text) : '<span class="ag-wait"><i></i><i></i><i></i></span>'}${m.cut ? '<p class="ag-cut">Ответ оборвался.</p>' : ''}</div>`);
+function paintTalk(focus) {
+  const t = talk, last = t.msgs[t.msgs.length - 1], ready = last?.who === 'ai' && !t.busy;
+  const fresh = !agentRoot.classList.contains('open');
+  agentRoot.innerHTML = `<div class="ag-back" data-act="talk-close"></div><section class="ag" role="dialog" aria-label="Помощник">
+    <header>${sign('talk')}<b>Помощник</b><button class="icon-btn" data-act="talk-close" aria-label="Закрыть">${IC.close}</button></header>
+    <div class="ag-log">${t.selected ? `<blockquote class="ag-sel">${esc(t.selected)}</blockquote>` : ''}${t.msgs.map(bubble).join('')}
+      ${ready ? `<div class="ag-more"><button data-act="talk-say" data-say="Объясни проще, другими словами">Проще</button><button data-act="talk-say" data-say="Дай ещё примеры">Ещё примеры</button><button data-act="talk-drill">Потренировать</button></div>` : ''}</div>
+    <form class="ag-ask" data-form="talk"><textarea name="q" rows="1" placeholder="Спросить" aria-label="Вопрос"></textarea><button aria-label="Отправить" ${t.busy ? 'disabled' : ''}>${NAV_IC.send}</button></form>
+  </section>`;
+  if (fresh) { agentRoot.getBoundingClientRect(); agentRoot.classList.add('open'); document.documentElement.classList.add('has-agent'); }
+  const log = $('.ag-log', agentRoot);
+  log.scrollTop = log.scrollHeight;
+  if (focus && !t.msgs.length && matchMedia('(hover: hover)').matches) $('.ag-ask textarea', agentRoot).focus();
+}
+async function sendAsk(text) {
+  const t = talk, ask = text.trim();
+  if (!t || t.busy || !ask) return;
+  const before = t.msgs.map((m) => ({ who: m.who, text: m.text })), answer = { who: 'ai', text: '' };
+  t.msgs.push({ who: 'me', text: ask }, answer);
+  t.busy = true;
+  paintTalk();
+  let frame = 0;
+  const show = () => {
+    frame = 0;
+    if (talk !== t) return;
+    const log = $('.ag-log', agentRoot), el = [...agentRoot.querySelectorAll('.ag-ai')].pop();
+    if (!el) return;
+    const q = [...agentRoot.querySelectorAll('.ag-me')].pop();
+    el.innerHTML = mdToHtml(answer.text.replace(/\*\*[^*\n]*$/, (x) => x.slice(2)));
+    // читают с начала ответа: лента едет вниз, только пока вопрос не дошёл до верха
+    log.scrollTop = Math.min(log.scrollHeight, q.offsetTop - 14);
+  };
+  try {
+    const got = await window.DLANG_AI({ mode: 'explain', lang: S.lang, level: S.lang === 'ru' ? 'C1' : stageId(), material: t.material, selected: t.selected, ask, talk: before, miss: flowRec().miss.slice(0, 6) }, (all) => { answer.text = all; frame ||= requestAnimationFrame(show); });
+    answer.text = (got?.text || '').trim();
+    if (!answer.text) throw new Error('empty');
+    if (got.whole === false) answer.cut = 1;
+    S.settings.asked = true;
+    t.at = Date.now();
+    keepTalk(t);
+  } catch (e) {
+    console.warn('explain', e.message);
+    t.msgs.splice(-2);
+    if (talk === t) { toast(/ 429/.test(e.message) ? 'Помощник занят. Попробуй через минуту.' : 'Помощник не ответил. Попробуй ещё раз.'); t.failed = ask; }
+  }
+  t.busy = false;
+  cancelAnimationFrame(frame);
+  if (talk !== t) return;
+  const top = $('.ag-log', agentRoot)?.scrollTop || 0;
+  paintTalk();
+  if (t.failed) { $('.ag-ask textarea', agentRoot).value = t.failed; t.failed = ''; }
+  else $('.ag-log', agentRoot).scrollTop = top;
+}
+function keepTalk(t) {
+  const list = (LP().talks ||= []).filter((x) => x.id !== t.id);
+  list.unshift({ id: t.id, at: t.at, title: t.title, selected: t.selected, material: t.material.slice(0, 1500), msgs: t.msgs.slice(-12).map((m) => ({ who: m.who, text: m.text.slice(0, 4000) })) });
+  LP().talks = list.slice(0, 30);
+  save();
+}
+function talksSheet() {
+  const list = LP().talks || [], day = (at) => new Date(at).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' });
+  openSheet(`<h2>Разборы</h2><div class="tk-list">${list.map((t) => `<div class="tk"><button data-act="talk-open" data-id="${esc(t.id)}"><b>${esc(t.title)}</b><small>${day(t.at)}</small></button><button class="icon-btn" data-act="talk-drop" data-id="${esc(t.id)}" aria-label="Удалить">${IC.close}</button></div>`).join('') || '<p class="empty">Пока пусто</p>'}</div>`);
+}
+// Задания по тому, что только что разобрали
+async function talkDrill() {
+  const t = talk;
+  if (!t || t.busy) return;
+  const topic = `${t.title}. ${t.msgs[0]?.text || ''}`.slice(0, 78), lang = S.lang;
+  t.busy = true;
+  $('[data-act="talk-drill"]').textContent = 'Готовлю…';
+  try {
+    const got = await window.DLANG_AI({ mode: 'tasks', lang, level: lang === 'ru' ? 'C1' : stageId(), part: 0.4, topic, miss: [], avoid: [], n: 6 });
+    const qs = (got?.tasks || []).filter(flowValid).map((x) => ({ ...flowPrep(x), ai: 1 }));
+    if (!qs.length) throw new Error('empty');
+    if (talk !== t || S.lang !== lang) return;
+    closeTalk(); closeSheet(); lesson = null;
+    quiz = { kind: 'drill', title: t.title, back: route()[1] === 'quiz' ? '#/learn' : location.hash === '#/lesson' ? '#/learn' : location.hash || '#/learn', qs, i: 0, sel: null, picked: [], answered: false, log: [] };
+    if (location.hash === '#/theory/quiz') render(); else go('#/theory/quiz');
+  } catch (e) { console.warn('drill', e.message); t.busy = false; if (talk === t) { toast('Не получилось составить задания. Попробуй ещё раз.'); paintTalk(); } }
+}
+
+// Выделение: рядом с выделенным местом появляется «Объяснить»
+const ASKABLE = '.md, .lesson-body, .cq-quiz, .sk-text, .ws, .word-list, .phrase-list, .verb-list, .near-list, .lesson-foot, .tp-top';
+function seeSelection() {
+  const s = window.getSelection(), text = String(s || '').replace(/\s+/g, ' ').trim();
+  const at = s?.rangeCount && s.anchorNode && (s.anchorNode.nodeType === 1 ? s.anchorNode : s.anchorNode.parentElement);
+  if (!skillAi() || text.length < 2 || !at?.closest(ASKABLE)) { marked = ''; askPop.hidden = true; return; }
+  marked = text;
+  const box = s.getRangeAt(0).getBoundingClientRect(), touch = matchMedia('(pointer: coarse)').matches;
+  askPop.hidden = false;
+  const w = askPop.offsetWidth, h = askPop.offsetHeight, under = touch || box.top < h + 16;
+  const low = innerHeight - h - (touch ? 90 : 16);
+  askPop.style.left = `${clamp(box.left + box.width / 2 - w / 2, 10, innerWidth - w - 10)}px`;
+  askPop.style.top = `${clamp(under ? box.bottom + (touch ? 26 : 10) : box.top - h - 10, 10, low)}px`;
+}
+let selTimer = 0;
+document.addEventListener('selectionchange', () => { clearTimeout(selTimer); selTimer = setTimeout(seeSelection, 160); });
+addEventListener('scroll', () => { if (!askPop.hidden) seeSelection(); }, { passive: true, capture: true });
+askPop.addEventListener('pointerdown', (e) => e.preventDefault());
+askPop.addEventListener('click', () => {
+  const selected = marked;
+  if (!selected) return;
+  window.getSelection()?.removeAllRanges();
+  askPop.hidden = true;
+  openTalk({ selected, ask: 'Объясни это место' });
+});
+
+// Плитка раскрывается на весь экран своим цветом, под ней уже стоит новая страница
+function growFrom(el, done) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches || !el) return done();
+  const r = el.getBoundingClientRect(), sheet = document.createElement('i');
+  sheet.className = 'grow';
+  sheet.style.background = getComputedStyle(el).backgroundColor;
+  document.body.append(sheet);
+  const from = `inset(${r.top}px ${innerWidth - r.right}px ${innerHeight - r.bottom}px ${r.left}px round 32px)`;
+  sheet.animate({ clipPath: [from, 'inset(0px 0px 0px 0px round 0px)'] }, { duration: 340, easing: 'cubic-bezier(.3,.8,.3,1)', fill: 'forwards' });
+  setTimeout(() => { done(); sheet.animate({ opacity: [1, 0] }, { duration: 260, easing: 'ease-out', fill: 'forwards' }).finished.finally(() => sheet.remove()); }, 330);
 }
 
 const actions = {
@@ -2123,6 +2366,7 @@ const actions = {
     if (ob.step === 1) { ob.level = ob.sel; ob.step = 2; ob.sel = null; return renderOnboarding(); }
     const lp = LP(ob.lang || S.lang);
     lp.level = ob.level || 'A1';
+    if ((ob.lang || S.lang) !== 'ru') { lp.lvFix = 1; lp.startLv = FLOW_LEVELS.indexOf(lp.level) + 1; }
     lp.daily = +ob.sel;
     S.lang = ob.lang || S.lang;
     ob.step = 0; ob.sel = null;
@@ -2180,6 +2424,19 @@ const actions = {
   'cq-check': checkQuiz,
   'cq-next': () => { quiz.i++; Object.assign(quiz, { sel: null, picked: [], answered: false, typed: '' }); render(); window.scrollTo(0, 0); if (quiz.i < quiz.qs.length && quizQ().kind === 't') $('#cq-typed')?.focus(); },
   'flow-start': startFlow,
+  'run-start': () => startQuiz('run'),
+  'level-sheet': levelSheet,
+  'sheet-go': (el) => { closeSheet(); go(el.dataset.to); },
+  'set-stage': (el) => { const n = +el.dataset.n; if (n === stageOf()) return; setStage(n); roadSeen = null; closeSheet(); render(); },
+  'ask-here': () => openTalk({}),
+  'ask-why': () => openTalk({ ask: 'Разбери мою ошибку', title: quiz && route()[1] === 'quiz' ? quizQ()?.text : anyWord(step()?.id)?.w }),
+  'ask-mistake': (el) => { const x = quiz.log[+el.dataset.i]; openTalk({ ask: 'Разбери мою ошибку', title: x.text, material: questionText(x.q, x) }); },
+  'talk-close': closeTalk,
+  'talk-say': (el) => sendAsk(el.dataset.say),
+  'talk-drill': talkDrill,
+  'talk-open': (el) => { const x = LP().talks.find((y) => y.id === el.dataset.id); closeSheet(); talk = { ...structuredClone(x), material: x.material || '', busy: false }; paintTalk(); $('.ag-log', agentRoot).scrollTop = 0; },
+  'talk-drop': (el) => { LP().talks = LP().talks.filter((x) => x.id !== el.dataset.id); LP().talksGone = [...(LP().talksGone || []), el.dataset.id].slice(-60); save(); talksSheet(); sheetRoot.classList.add('open'); },
+  talks: talksSheet,
   'sk-start': (el) => startSkill(el.dataset.kind, []),
   'sk-check-all': () => { const order = skillKinds().filter((k) => ['read', 'listen', 'write', 'speak'].includes(k)); const sorted = ['read', 'listen', 'write', 'speak'].filter((k) => order.includes(k)); startSkill(sorted[0], sorted.slice(1)); },
   'sk-next': () => startSkill(skill.chain[0], skill.chain.slice(1)),
@@ -2188,7 +2445,7 @@ const actions = {
   'sk-mic': skillMic,
   'sk-play': (el) => { window.speechSynthesis?.cancel(); const was = S.settings.slow; S.settings.slow = !!el.dataset.slow; tts(skill.data.text); S.settings.slow = was; },
   'sk-quit': () => { hearing?.stop?.(); window.speechSynthesis?.cancel(); skill = null; go('#/skills'); },
-  'cq-quit': () => { if (quiz.kind === 'flow') { quiz = null; return go('#/learn'); } if (quiz.log.length && !confirm('Закончить тест? Результат не сохранится.')) return; const back = quiz.kind === 'topic' ? `#/theory/${quiz.topicId}` : `#/theory/lvl-${quiz.level}`; quiz = null; go(back); },
+  'cq-quit': () => { if (quiz.kind === 'flow') { quiz = null; return go('#/skills'); } if (quiz.log.length && !confirm('Закончить тест? Результат не сохранится.')) return; const back = quiz.kind === 'drill' ? '#/learn' : quiz.kind === 'topic' ? `#/theory/${quiz.topicId}` : `#/theory/lvl-${quiz.level}`; quiz = null; go(back); },
   'th-read': (el) => { const r = theoryRead(); r[el.dataset.id] = !r[el.dataset.id]; save(); render(); },
   'ph-learn': (el) => { const cat = el.dataset.cat; learnPhrases(D().phrases.filter((x) => !cat || x.cat === cat), cat ? `#/phrases/${cat}` : '#/phrases'); },
   'ph-review': (el) => { const cat = el.dataset.cat; reviewPhrases(D().phrases.filter((x) => !cat || x.cat === cat), cat ? `#/phrases/${cat}` : '#/phrases'); },
@@ -2261,15 +2518,28 @@ document.addEventListener('click', (e) => {
   const fn = actions[el.dataset.act];
   if (!fn) return;
   if (el.tagName === 'A') e.preventDefault();
+  const tile = !inLesson() && el.closest('.tl');
   if (el.closest('.say, .listen-btn, .star-btn')) e.stopPropagation();
+  if (tile && ['learn-main', 'consolidate', 'review-due', 'flow-start', 'run-start'].includes(el.dataset.act)) return growFrom(tile, () => fn(el, e));
   fn(el, e);
 });
+const inLesson = () => ['lesson', 'cards'].includes(route()[0]);
+document.addEventListener('click', (e) => {
+  const a = e.target.closest('a[data-grow]');
+  if (!a || e.metaKey || e.ctrlKey || e.shiftKey || a.dataset.busy) return;
+  e.preventDefault();
+  a.dataset.busy = 1;
+  growFrom(a.closest('.tl'), () => go(a.getAttribute('href')));
+});
+document.addEventListener('input', (e) => { if (e.target.matches('.ag-ask textarea')) { e.target.style.height = ''; e.target.style.height = `${Math.min(140, e.target.scrollHeight)}px`; } });
 document.addEventListener('submit', (e) => {
   const form = e.target.closest('[data-form]');
   if (!form) return;
   e.preventDefault();
   if (form.dataset.form === 'word') return saveWordForm(form);
   if (form.dataset.form === 'type') checkAnswer();
+  if (form.dataset.form === 'ask') { const q = form.q.value.trim(); if (!q) return form.q.focus(); form.q.value = ''; openTalk({ ask: q, material: '' }); }
+  if (form.dataset.form === 'talk') { const q = form.q.value; if (talk?.busy || !q.trim()) return; form.q.value = ''; sendAsk(q); }
 });
 let assocTimer = null;
 document.addEventListener('input', (e) => {
@@ -2280,7 +2550,10 @@ document.addEventListener('input', (e) => {
   assocTimer = setTimeout(() => { rec(ta.dataset.assoc, true).as = ta.value.trim(); save(); }, 300);
 });
 document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && talk) return closeTalk();
   if (e.key === 'Escape' && sheetRoot.innerHTML) return closeSheet();
+  if (e.target.closest?.('.ag-ask') && e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); return e.target.form.requestSubmit(); }
+  if (talk || sheetRoot.classList.contains('open')) return;
   const typing = /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName);
   if (lesson && route()[0] === 'lesson') {
     const st = step();

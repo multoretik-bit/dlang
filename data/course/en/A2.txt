@@ -1,0 +1,655 @@
+## a2-past-irregular | Past Simple: went, saw, did | неправильные глаголы, отрицания и вопросы
+**Past Simple** рассказывает о том, что закончилось: вчера, на прошлой неделе, в 2020 году. У правильных глаголов добавляется **-ed**, у неправильных есть своя вторая форма, её запоминают.
+
+| Глагол | Прошлое | Глагол | Прошлое |
+| --- | --- | --- | --- |
+| go | went | take | took |
+| see | saw | get | got |
+| have | had | make | made |
+| do | did | come | came |
+| buy | bought | think | thought |
+
+- **Отрицание и вопрос** строятся с **did**, и глагол возвращается в начальную форму: I **didn't go**. **Did** you **see** it?
+- Прошедшее время показывается один раз. Если есть did, второй раз его не ставят: не «didn't went», а **didn't go**.
+- У **to be** своё прошлое, без did: I **was**, you **were**. **Were** you at home? I **wasn't** tired.
+- Вопрос о том, **кто** сделал, обходится без did: **Who called** you?
+
+> Типичная ошибка: «Did you went?» Правильно: Did you **go**?
+---
+? Вчера я ходил в кино. Yesterday I ___ to the cinema. | went | go | goed | gone
+? We ___ a new car last year. | bought | buyed | buy | have bought
+? She didn't ___ to work yesterday. | go | went | goes | gone
+? Did you ___ my keys? | see | saw | seen | sees
+? ___ you at home last night? | Were | Did | Was | Do
+? I ___ tired after the party. | was | were | did | am be
+? Кто тебе звонил? | Who called you? | Who did call you? | Who did you call? | Who you called?
+? Какая вторая форма у think? | thought | thinked | think | thank
+? Найди ошибку | I didn't went there. | I didn't go there. | I went there. | Did you go there?
+? What ___ you do on Sunday? | did | were | was | do did
+? He ___ his homework two hours ago. | did | done | does | doed
+? They ___ at school yesterday. | weren't | didn't | wasn't | didn't be
+= Вторая форма глагола take | took
+= Вторая форма глагола come | came
+= Вторая форма глагола make | made
+= Вторая форма глагола buy | bought
+= Вставь отрицание: I ___ see him yesterday. | didn't/did not
++ Куда ты ездил прошлым летом? | Where did you go last summer | went do
++ Я не купил молоко | I didn't buy the milk | bought wasn't
++ Мы хорошо провели время | We had a good time | have did
+
+## a2-past-continuous | Past Continuous: was doing | что происходило в тот момент
+**Past Continuous** показывает действие в процессе, которое шло в какой-то момент прошлого. Формула: **was / were + глагол с -ing**.
+
+- I **was sleeping** at 11 p.m. В одиннадцать я спал: действие шло.
+- **What were you doing** when I called? Чем ты занимался, когда я позвонил?
+- Отрицание: She **wasn't listening**.
+
+**Два прошедших вместе.** Длинное фоновое действие ставят в Past Continuous, короткое событие, которое его прервало, в Past Simple:
+
+- I **was cooking** when the phone **rang**. Я готовил, когда зазвонил телефон.
+- **While** I **was walking** home, it **started** to rain.
+
+После **when** обычно идёт короткое событие, после **while** длинное действие.
+
+Глаголы **know, want, like, need, believe** описывают состояние и в этой форме почти не используются: I **knew** him, а не «I was knowing him».
+---
+? I ___ TV when you called. | was watching | watched was | were watching | am watching
+? What ___ you doing at 9 o'clock? | were | was | did | are
+? She was cooking when the phone ___. | rang | was ringing | rings | ring
+? ___ I was walking home, I met Tom. | While | During | For | Until
+? They ___ football at five yesterday. | were playing | was playing | playing | are playing
+? Какое предложение значит «я спал в тот момент»? | I was sleeping. | I slept every day. | I sleep. | I have slept.
+? I ___ him very well at that time. | knew | was knowing | know | were knowing
+? It ___ when we left the house. | was raining | were raining | rained was | is raining
+? He fell while he ___ down the stairs. | was running | ran was | runs | is running
+? You ___ listening to me! | weren't | wasn't | didn't | don't
+? Какое действие длинное: I was reading when he came in. | was reading | came in | оба | ни одно
+? When the lights went out, we ___ dinner. | were having | had having | was having | have
+= Вставь was или were: We ___ waiting for a bus. | were
+= Вставь was или were: My phone ___ charging. | was
+= Поставь глагол (sleep): I ___ when you came home. | was sleeping
+= Поставь глагол (start): While we were walking, it ___ to snow. | started
++ Что ты делал вчера в восемь? | What were you doing yesterday at eight | did was
++ Я ехал домой, когда ты позвонил | I was driving home when you called | while did
++ Они не слушали учителя | They weren't listening to the teacher | didn't wasn't
+
+## a2-future | Будущее: will, going to, am doing | решение, план и договорённость
+В английском о будущем говорят тремя способами. Выбор зависит от того, **когда ты решил**.
+
+| Форма | Когда | Пример |
+| --- | --- | --- |
+| **will** | решил прямо сейчас, обещание, предположение | I'**ll** help you. |
+| **be going to** | план уже есть, или по признакам видно, что будет | I'**m going to** buy a car. |
+| **am / is / are + -ing** | договорились: время, место, билеты | I'**m meeting** Anna at six. |
+
+- Официанту говорят **I'll have** a coffee: решение принято только что.
+- Смотришь на тучи: It'**s going to** rain. Признаки видны.
+- Мнение о будущем: I think she **will** like it.
+- Отрицание у will: **won't**. I **won't** be late.
+
+После **when, if, before, after, as soon as** в предложении о будущем стоит настоящее время: I'll call you **when I get** home. Не «when I will get».
+---
+? Телефон звонит. Ты говоришь: | I'll answer it. | I'm going to answer it. | I answer it. | I'm answering it.
+? Look at those clouds! It ___ rain. | is going to | will to | goes to | is raining to
+? У меня в шесть назначена встреча с Анной. | I'm meeting Anna at six. | I meet Anna yesterday. | I will meeting Anna at six. | I going to meet Anna.
+? I'll call you when I ___ home. | get | will get | got | am going to get
+? Сокращение от will not: | won't | willn't | wan't | don't will
+? I think you ___ like this film. | will | are going | going to | are
+? We've decided. We ___ to move to Spain. | are going | will | going | go
+? В кафе: «Мне, пожалуйста, чай». | I'll have a tea, please. | I'm having a tea, please. | I have a tea, please. | I going to have a tea.
+? I promise I ___ tell anyone. | won't | am not | don't | not will
+? What ___ you going to do tomorrow? | are | will | do | is
+? ___ you help me with this bag? | Will | Are | Going | Do going
+? If it ___ tomorrow, we'll stay at home. | rains | will rain | rained | is going to rain
+= Вставь пропуск: She is going ___ study law. | to
+= Напиши сокращённо: I will | I'll
+= Напиши сокращённо: they will not | they won't/won't/they'll not
+= Вставь отрицание: Don't worry, I ___ be late. | won't/will not
++ Я собираюсь выучить английский | I am going to learn English | will learning
++ Что ты делаешь сегодня вечером? | What are you doing tonight | do will
++ Я напишу тебе, когда приеду | I will text you when I arrive | will arriving
+
+## a2-present-perfect | Present Perfect: have done | опыт и результат, который важен сейчас
+**Present Perfect** связывает прошлое с настоящим. Важно не когда это было, а что есть теперь. Формула: **have / has + третья форма**.
+
+- **Результат:** I **have lost** my keys. Ключей нет сейчас.
+- **Опыт:** I **have been** to Japan. Был когда-то, неважно когда.
+- **С прошлого до сих пор:** I **have lived** here **for** five years.
+
+Слова-подсказки и их место:
+
+| Слово | Значение | Пример |
+| --- | --- | --- |
+| ever | когда-нибудь | Have you **ever** eaten sushi? |
+| never | никогда | I've **never** seen snow. |
+| just | только что | She has **just** left. |
+| already | уже | I've **already** paid. |
+| yet | ещё, уже (в вопросах) | I haven't finished **yet**. |
+
+- **for** указывает, сколько длится: for two hours. **since** указывает, с какого момента: since Monday.
+- **been to** значит «съездил и вернулся», **gone to** значит «уехал и ещё там».
+
+> Русское «я живу здесь пять лет» переводится не «I live», а **I have lived** here for five years.
+---
+? I ___ my keys. I can't open the door. | have lost | lose | was lost | have lose
+? Have you ___ been to London? | ever | never | yet | already
+? She has ___ left. You can still catch her. | just | yet | ever | since
+? I haven't finished ___. | yet | already | just | ever
+? We have lived here ___ 2015. | since | for | from | ago
+? We have lived here ___ ten years. | for | since | during | ago
+? He ___ never eaten sushi. | has | have | is | did
+? Третья форма глагола see: | seen | saw | sawn | seed
+? Анны нет, она уехала в Париж. | Anna has gone to Paris. | Anna has been to Paris. | Anna went been to Paris. | Anna is been to Paris.
+? Я работаю здесь три года. | I have worked here for three years. | I work here for three years. | I worked here since three years. | I am working here since three years.
+? ___ you done your homework yet? | Have | Did | Has | Are
+? I've ___ paid the bill. Let's go. | already | yet | ever | ago
+= Третья форма глагола do | done
+= Третья форма глагола write | written
+= Третья форма глагола eat | eaten
+= Третья форма глагола be | been
+= for или since: I've known her ___ school. | since
++ Ты когда-нибудь летал на самолёте? | Have you ever flown on a plane | never did
++ Я никогда не видел этот фильм | I have never seen this film | ever saw
++ Он только что пришёл | He has just arrived | have yet
+
+## a2-perfect-or-past | Present Perfect или Past Simple | have seen или saw
+Оба времени переводятся на русский одинаково: «я видел». Разница в том, **названо ли время**.
+
+- **Past Simple:** время закончилось и оно известно. I **saw** him **yesterday**.
+- **Present Perfect:** время не названо, важен факт или результат. I **have seen** this film.
+
+| Past Simple | Present Perfect |
+| --- | --- |
+| yesterday, last week | ever, never |
+| in 2020, two days ago | just, already, yet |
+| When…? | this week, today (ещё не закончились) |
+
+Обычный ход разговора: сначала факт в Perfect, потом подробности в Past Simple.
+
+- **Have** you ever **been** to Italy? Yes, I **have**. I **went** there in 2019.
+
+С вопросом **When** всегда Past Simple: When **did** you **buy** it? Не «When have you bought it?».
+
+> Нельзя сказать «I have seen him yesterday». Есть yesterday, значит I **saw** him yesterday.
+---
+? I ___ him yesterday. | saw | have seen | seen | have saw
+? I ___ this film three times. It's great. | have seen | see | seen | am seeing
+? When ___ you buy this phone? | did | have | has | were
+? She ___ to Rome in 2018. | went | has gone | has been | have went
+? ___ you ever been to Spain? | Have | Did | Were | Was
+? He has worked here ___ January. He still works here. | since | in | ago | for
+? We met two years ___. | ago | before | since | for
+? Найди ошибку | I have finished it yesterday. | I finished it yesterday. | I have finished it. | I have just finished it.
+? Look! Somebody ___ the window. | has broken | broke ago | have broken | is broken
+? I ___ breakfast yet. | haven't had | didn't had | don't have | haven't have
+? Last night I ___ badly. | slept | have slept | sleep | was slept
+? A: Have you been to Italy? B: Yes, I ___ there last year. | went | have been | have gone | was been
+? Какое слово требует Past Simple? | yesterday | already | never | yet
+= Поставь глагол (lose), ключей до сих пор нет: I ___ my keys. | have lost/'ve lost
+= Поставь глагол (lose): I ___ my keys last week. | lost
+= Поставь глагол (meet): We ___ in 2010. | met
++ Когда ты приехал? | When did you arrive | have arrived
++ Я уже пообедал | I have already had lunch | did yesterday
++ Мы переехали сюда год назад | We moved here a year ago | have since
+
+## a2-comparison | Сравнение: bigger, more, the best | больше, лучше, самый
+**Сравнить двух** можно формой с **-er** или словом **more**, а выделить одного из многих формой с **the …-est** или **the most**.
+
+| Прилагательное | Сравнение | Самый |
+| --- | --- | --- |
+| короткое: cheap | cheap**er** than | the cheap**est** |
+| на -y: easy | eas**ier** than | the eas**iest** |
+| длинное: expensive | **more** expensive than | the **most** expensive |
+| good | **better** | the **best** |
+| bad | **worse** | the **worst** |
+| far | **further** | the **furthest** |
+
+- Короткие на «согласная, гласная, согласная» удваивают последнюю букву: big, bi**gg**er; hot, ho**tt**er.
+- «Чем» переводится **than**: older **than** me.
+- Одинаково: **as … as**. She is **as tall as** me. Не такой: **not as … as**.
+- Усилить сравнение: **much** better, намного лучше. Слово very здесь не ставят.
+
+> Двойное сравнение запрещено: не «more cheaper», а **cheaper**.
+---
+? This car is ___ than that one. | cheaper | more cheaper | cheap | the cheapest
+? Today is ___ than yesterday. | hotter | hoter | more hot | hottest
+? This is the ___ film I've ever seen. | best | better | goodest | most good
+? English is ___ than Chinese. | easier | easyer | more easier | easiest
+? This phone is ___ than mine. | more expensive | expensiver | most expensive | much expensive
+? He is as tall ___ his father. | as | than | like | so
+? My cold is ___ today. | worse | badder | worst | more bad
+? She is older ___ me. | than | then | as | that
+? It's ___ better now, thank you. | much | very | more | most
+? What is ___ city in the world? | the biggest | the bigger | biggest | the most big
+? Этот тест не такой трудный, как прошлый. | This test isn't as difficult as the last one. | This test isn't difficult than the last one. | This test isn't more difficult as the last one. | This test is as not difficult the last one.
+? Найди ошибку | It is more cheaper. | It is cheaper. | It is much cheaper. | It is the cheapest.
+= Сравнительная форма: good | better
+= Сравнительная форма: happy | happier
+= Сравнительная форма: big | bigger
+= Превосходная форма: bad (the ...) | worst/the worst
+= Вставь пропуск: He is ___ most famous actor here. | the
++ Мой брат младше меня | My brother is younger than me | more as
++ Это самая интересная книга | This is the most interesting book | more than
++ Метро быстрее автобуса | The metro is faster than the bus | fast more
+
+## a2-quantity | Much, many, a few, a little | сколько чего
+Сначала реши, можно ли предмет **посчитать**: apples можно, water нельзя. От этого зависит слово количества.
+
+| | Можно посчитать | Нельзя посчитать |
+| --- | --- | --- |
+| много | **many** books | **much** time |
+| много (в утверждении) | **a lot of** books | **a lot of** time |
+| немного, хватает | **a few** friends | **a little** money |
+| мало, не хватает | **few** friends | **little** money |
+| сколько? | **How many**? | **How much**? |
+
+- В обычном утверждении говорят **a lot of**: I have a lot of work. Much и many чаще в вопросах и отрицаниях.
+- Маленький артикль меняет смысл: **a little** time означает «немного времени есть», **little** time означает «времени почти нет».
+- **some** ставят в утверждениях и вежливых просьбах, **any** в вопросах и отрицаниях: I need **some** milk. We don't have **any** milk.
+- Неисчисляемые в английском: **money, advice, news, information, bread, work**. Не «an advice», а **some advice**.
+---
+? How ___ money do you need? | much | many | few | a lot
+? How ___ people came? | many | much | little | a lot
+? We don't have ___ time. | much | many | few | a few
+? I have ___ friends in Berlin. Мы видимся каждый год. | a few | a little | much | few of
+? There's ___ milk in the fridge. Enough for coffee. | a little | a few | many | few
+? I'm lonely. I have ___ friends. | few | a few | little | much
+? She has ___ work today. | a lot of | a lot | many | a few
+? Can I have ___ water, please? | some | any | many | a few
+? There aren't ___ eggs left. | any | some | much | no
+? Как сказать «хороший совет»? | some good advice | a good advice | good advices | many good advice
+? The news ___ good today. | is | are | were | be
+? Что нельзя посчитать? | information | question | bottle | minute
+= much или many: How ___ sugar do you take? | much
+= much или many: There aren't ___ cars today. | many
+= some или any: Do you have ___ questions? | any
+= few или little: Hurry up, we have very ___ time. | little
++ Сколько стоит этот билет? | How much is this ticket | many are
++ У меня есть несколько идей | I have a few ideas | little much
++ Нам нужно немного хлеба | We need some bread | any a
+
+## a2-modals | Must, have to, should | должен, приходится, стоит
+После модального глагола идёт глагол **без to**: You **should go**. Исключение **have to**, где to входит в саму фразу.
+
+- **must** значит «обязательно», правило или решение самого говорящего: I **must** call her.
+- **have to** значит «приходится», обстоятельства или чужое правило: I **have to** get up at six.
+- **should** значит «стоит», это совет: You **should** see a doctor.
+
+**Главная ловушка, отрицание:**
+
+| Форма | Значение |
+| --- | --- |
+| You **mustn't** do it. | Нельзя, запрещено. |
+| You **don't have to** do it. | Не нужно, но можно. |
+| You **shouldn't** do it. | Не стоит. |
+
+- У must нет прошедшего времени. «Мне пришлось»: I **had to**.
+- Вопрос с have to строится с do: **Do** you **have to** work today?
+- **may** и **might** значат «возможно»: It **might** rain.
+- Вежливая просьба: **Could** you help me?
+---
+? You look ill. You ___ see a doctor. | should | shouldn't | don't have to | mustn't
+? You ___ smoke here. It's forbidden. | mustn't | don't have to | should | have to
+? Tomorrow is Sunday. I ___ get up early. | don't have to | mustn't | must | have
+? She ___ to work on Saturdays. | has | must | should | have
+? You should ___ more water. | drink | to drink | drinking | drinks
+? Yesterday I ___ stay late at work. | had to | must | have to | musted
+? ___ you have to wear a uniform? | Do | Are | Must | Have
+? Take an umbrella. It ___ rain. | might | must to | has | should to
+? ___ you open the window, please? | Could | Must | Should | May
+? Билет не нужен, вход свободный. | You don't have to buy a ticket. | You mustn't buy a ticket. | You haven't to buy a ticket. | You must not to buy a ticket.
+? Найди ошибку | He must to go. | He must go. | He has to go. | He should go.
+? You ___ eat so much sugar. It's bad for you. | shouldn't | don't have | haven't to | shouldn't to
+= Вставь отрицание-запрет: You ___ touch it, it's hot! | mustn't/must not
+= Прошедшее время: I have to go. I ___ go yesterday. | had to
+= Вставь пропуск: Does he ___ to pay? | have
++ Мне нужно идти | I have to go | must should
++ Тебе не стоит волноваться | You shouldn't worry | don't to
++ Тебе не обязательно отвечать | You don't have to answer | mustn't should
+
+## a2-adverbs | Quick или quickly, too и enough | как делают и насколько
+**Прилагательное** описывает предмет: a **quick** answer. **Наречие** описывает действие: he answered **quickly**. Обычно к прилагательному добавляют **-ly**.
+
+| Прилагательное | Наречие |
+| --- | --- |
+| slow | slow**ly** |
+| easy | eas**ily** |
+| **good** | **well** |
+| **fast** | **fast** |
+| **hard** | **hard** |
+| **late** | **late** |
+
+- **hardly** не наречие от hard: оно значит «едва». He **works hard**, он много работает. He **hardly works**, он почти не работает.
+- После **be, look, feel, sound, smell, taste** стоит прилагательное: You look **tired**. It sounds **good**.
+
+**Too и enough:**
+
+- **too** значит «слишком», ставится перед словом: **too** expensive.
+- **enough** значит «достаточно», ставится **после** прилагательного и **перед** существительным: old **enough**, **enough** money.
+- too показывает проблему, very просто усиливает: It's **very** hot, but I like it. It's **too** hot to work.
+---
+? He speaks English very ___. | well | good | goodly | nice
+? She drives too ___. | fast | fastly | quick | slow is
+? Please speak ___. | slowly | slow is | slower is | more slow
+? You look ___. Are you OK? | tired | tiredly | tire | tiring to
+? He works very ___. He's always busy. | hard | hardly | harder is | hardy
+? I ___ know him. We met once. | hardly | hard | harder | hardest
+? This bag is ___ heavy. I can't carry it. | too | enough | very much | so many
+? He isn't old ___ to drive. | enough | too | very | much
+? We don't have ___ chairs. | enough | too | enough of | very
+? The soup tastes ___. | good | well | goodly | nicely
+? The exam was easy. I passed it ___. | easily | easy | easyly | easier
+? Найди ошибку | She sings beautiful. | She sings beautifully. | Her song is beautiful. | Her voice sounds beautiful.
+= Наречие от good | well
+= Наречие от careful | carefully
+= Наречие от fast | fast
+= too или enough: It's ___ late to call. | too
+= too или enough: I'm not strong ___. | enough
++ Ты говоришь слишком быстро | You speak too fast | fastly enough
++ У нас достаточно времени | We have enough time | too a
++ Он хорошо готовит | He cooks well | good is
+
+## a2-pronouns | Me, mine, myself | меня, мой, сам
+У каждого лица несколько форм, и место в предложении подсказывает, какая нужна.
+
+| Кто | Кого, кому | Чей (перед словом) | Чей (отдельно) | Сам |
+| --- | --- | --- | --- | --- |
+| I | me | my | mine | myself |
+| you | you | your | yours | yourself |
+| he | him | his | his | himself |
+| she | her | her | hers | herself |
+| we | us | our | ours | ourselves |
+| they | them | their | theirs | themselves |
+
+- После глагола и предлога стоит вторая колонка: Call **me**. Come with **us**.
+- **my** стоит перед предметом: my car. **mine** заменяет предмет целиком: This car is **mine**.
+- **myself** нужен, когда действие возвращается к себе: I cut **myself**. **By myself** значит «один, сам».
+- Там, где по-русски «-ся», английскому часто ничего не нужно: I washed and dressed, а не «washed myself».
+
+**Someone, anyone, no one:** в утверждении some-, в вопросе any-, а с no- глагол остаётся без отрицания: **Nobody knows**. Не «Nobody doesn't know».
+---
+? Can you help ___? | me | I | my | mine
+? This isn't my bag. It's ___. | hers | her | she | her's
+? I'm going to the shop. Come with ___. | me | I | my | myself
+? That's our house. The car is ___ too. | ours | our | us | our's
+? She cut ___ with a knife. | herself | her | hers | himself
+? I did it by ___. | myself | me | my | mine
+? Do you know ___? They live next door. | them | they | their | theirs
+? Is there ___ at home? | anyone | someone's | no one | everyone's
+? Nobody ___ the answer. | knows | doesn't know | don't know | know not
+? This is Tom. ___ sister is my friend. | His | Him | He | He's
+? I'm hungry. I want ___ to eat. | something | anything's | nothing's | someone
+? Чья это куртка? Моя. | Mine. | My. | Me. | Myself.
+= Вставь форму от he: I saw ___ yesterday. | him
+= Вставь форму от we: Wait for ___! | us
+= Вставь форму от you: Is this pen ___? | yours
+= Вставь форму от they: They built it ___. | themselves
++ Он сделал это сам | He did it himself | him his
++ Эта книга моя | This book is mine | my me
++ Никто меня не слушает | Nobody listens to me | doesn't I
+
+## a2-to-or-ing | To do или doing | want to go, enjoy going
+Когда в предложении два глагола подряд, первый решает, в какой форме будет второй.
+
+| После этих нужно **to do** | После этих нужно **-ing** |
+| --- | --- |
+| want, would like | enjoy |
+| decide, plan, hope | finish, stop |
+| need, learn, try | mind |
+| promise, agree | keep, avoid |
+
+- **like, love, hate, start** дружат с обеими формами: I like **swimming** и I like **to swim**.
+- **После предлога всегда -ing:** I'm good **at cooking**. Thank you **for helping**.
+- **Цель** выражают через to: I came **to see** you, чтобы увидеть тебя. Не «for see».
+- **would like to** и **like** это разное: I'**d like to** eat, хочу сейчас. I **like** eating, люблю вообще.
+- **stop doing** значит «перестать», **stop to do** значит «остановиться, чтобы сделать».
+- Просьба другому человеку: I **want you to help** me. Не «I want that you help».
+---
+? I want ___ home. | to go | going | go | goes
+? She enjoys ___. | reading | to read | read | reads
+? We decided ___ a taxi. | to take | taking | take | took
+? Have you finished ___? | eating | to eat | eat | eaten to
+? I'm good at ___. | cooking | cook | to cook | cooked
+? Thank you for ___ me. | helping | help | to help | helped
+? I went to the shop ___ some milk. | to buy | for buy | buying to | for to buy
+? Would you like ___ a film? | to watch | watching | watch | watches
+? Do you mind ___ the window? | opening | to open | open | opened
+? He promised ___ me. | to call | calling | call | calls
+? Я хочу, чтобы ты пришёл. | I want you to come. | I want that you come. | I want you come. | I want you coming to.
+? Врач сказал мне бросить курить. The doctor told me to stop ___. | smoking | to smoke | smoke | smoked
+= Поставь глагол (learn): I'm trying ___ English. | to learn
+= Поставь глагол (wait): I don't mind ___. | waiting
+= Поставь глагол (see): I hope ___ you soon. | to see
+= Поставь глагол (say): He left without ___ goodbye. | saying
++ Я хотел бы заказать столик | I would like to book a table | booking for
++ Мне нравится гулять по вечерам | I like walking in the evening | walk to
++ Я пришёл, чтобы помочь | I came to help | for helping
+
+## a2-conditionals | If: условия | если… то
+**Общее правило (нулевое условие).** В обеих частях настоящее время: If you **heat** ice, it **melts**. Так говорят о том, что верно всегда.
+
+**Реальное будущее (первое условие).** В части с if настоящее время, в другой will:
+
+- If it **rains**, we **will stay** at home.
+- I'**ll call** you if I **have** time.
+
+Самая частая ошибка русскоязычных: will после if. По-русски «если **будет** дождь», по-английски **if it rains**.
+
+- **unless** значит «если не»: Unless you hurry, you'll be late. Второе отрицание уже не нужно.
+- Вместо will может стоять совет или просьба: If you're cold, **close** the window. If you feel bad, you **should** rest.
+- Если предложение начинается с if, ставят запятую. Если if в середине, запятая не нужна.
+
+**Мечта (второе условие), пока просто узнавай:** If I **had** a million, I **would buy** a house. Форма прошедшая, смысл «если бы».
+---
+? If it ___, we'll take a taxi. | rains | will rain | rained | is rain
+? If you heat ice, it ___. | melts | will melted | melted | melting
+? I'll call you if I ___ time. | have | will have | had | having
+? If you don't hurry, you ___ the bus. | will miss | miss will | missed | are miss
+? ___ you study, you won't pass the exam. | Unless | If | When | Because
+? If you ___ tired, go to bed. | are | will be | were be | be
+? What will you do if he ___ come? | doesn't | won't | didn't | isn't
+? If I had more money, I ___ buy a new car. | would | will | am | did
+? We won't go unless he ___ us. | invites | doesn't invite | will invite | won't invite
+? If she asks, what ___ say? | will you | do you will | you will | are you
+? Найди ошибку | If I will see him, I'll tell him. | If I see him, I'll tell him. | I'll tell him if I see him. | If I don't see him, I'll call him.
+? Plants die if you ___ water them. | don't | won't | didn't | aren't
+= Поставь глагол (be): If the weather ___ good, we'll go to the beach. | is
+= Поставь глагол (help): If you ask him, he ___ you. | will help/'ll help
+= Одно слово вместо «if … not»: ___ it stops raining, we'll stay here. | unless
++ Если ты придёшь, я приготовлю ужин | If you come I will cook dinner | will would
++ Я помогу, если смогу | I will help if I can | could will
++ Что ты сделаешь, если проиграешь? | What will you do if you lose | will losing
+
+## a2-relative | Who, which, that, where | человек, который… место, где…
+Эти слова соединяют два предложения в одно и уточняют, о ком или о чём речь.
+
+| Слово | О чём | Пример |
+| --- | --- | --- |
+| **who** | люди | The man **who** lives next door is a doctor. |
+| **which** | вещи и животные | The phone **which** I bought is broken. |
+| **that** | люди и вещи, разговорное | The film **that** we saw was great. |
+| **where** | место | The café **where** we met is closed. |
+| **whose** | чей | The girl **whose** bag was stolen… |
+
+- Русское «который» для людей и вещей разное: a man **who**, a car **which**. Слово that подходит обоим.
+- Слово-связку можно выбросить, если после него идёт своё подлежащее: The book (**that**) **I** read. Если после него сразу глагол, выбрасывать нельзя: The man **who called**.
+- Не повторяй предмет дважды: The film that I saw, а не «The film that I saw it».
+- **what** значит «то, что»: Tell me **what** you want. Не «Tell me that you want», если речь о вещи.
+---
+? The woman ___ lives upstairs is a teacher. | who | which | where | whose
+? This is the house ___ I was born. | where | which | who | what
+? The car ___ he bought is red. | which | who | where | whose
+? The boy ___ bike was stolen is crying. | whose | who | which | who's
+? Do you know the people ___ live there? | who | which | where | whose
+? Tell me ___ you want for dinner. | what | that | which one's | who
+? В каком предложении that можно выбросить? | The book that I read was good. | The man that called was angry. | The dog that bit me ran away. | The bus that goes there is late.
+? Найди ошибку | The film that I saw it was good. | The film that I saw was good. | The film I saw was good. | The film which I saw was good.
+? A chef is a person ___ cooks. | who | which | what | where
+? A fridge is a thing ___ keeps food cold. | that | who | what | where
+? The hotel ___ we stayed was cheap. | where | which | that's | who
+? I didn't hear ___ you said. | what | that | which | who
+= who или which: The man ___ called me was polite. | who/that
+= who или which: The key ___ opens this door is lost. | which/that
+= Вставь слово: That's the shop ___ I buy bread. | where
+= Вставь слово: This is ___ I need. (то, что) | what
++ Это человек, который мне помог | This is the man who helped me | which he
++ Город, где я живу, маленький | The city where I live is small | which it
++ Я сделал то, что ты просил | I did what you asked | that which
+
+## a2-time-place | For, since, ago, into, through | предлоги времени и движения
+**Время.** Разница между похожими предлогами:
+
+| Предлог | Отвечает на вопрос | Пример |
+| --- | --- | --- |
+| **for** | как долго | for three days |
+| **since** | с какого момента | since Monday |
+| **ago** | как давно (после слова) | three days ago |
+| **during** | во время чего (+ предмет) | during the film |
+| **while** | пока (+ действие) | while I was sleeping |
+| **until** | до какого момента длится | until six |
+| **by** | не позже какого срока | by Friday |
+
+- **until** и **by** по-русски оба «до»: I'll work **until** six, работать буду вплоть до шести. Finish it **by** six, сделай не позже шести.
+
+**Движение:** **to** the park (к), **into** the room (внутрь), **out of** the car (из), **across** the street (через, поперёк), **through** the tunnel (сквозь), **along** the river (вдоль), **past** the bank (мимо), **onto** the table (на).
+
+- Прибытие: **arrive in** a city, **arrive at** a station. Не «arrive to».
+- **Home** обходится без предлога: go **home**, get **home**.
+- Транспорт: **by** car, **by** bus, но **on** foot.
+---
+? I've been here ___ two hours. | for | since | ago | during
+? I've been here ___ two o'clock. | since | for | until | ago
+? She left ten minutes ___. | ago | before | since | for
+? I fell asleep ___ the film. | during | while | for | until
+? I fell asleep ___ I was watching a film. | while | during | for | by
+? The shop is open ___ nine. Потом закроется. | until | by | since | for
+? Please send it ___ Friday, not later. | by | until | since | during
+? He walked ___ the room and sat down. | into | in to at | onto | through of
+? We drove ___ a long tunnel. | through | across | at | onto
+? Be careful when you walk ___ the street. | across | through | into | past of
+? We arrived ___ London at night. | in | to | at | into
+? I usually go ___ at six. | home | to home | at home | in home
+? He goes to work ___ foot. | on | by | with | at
+= for или since: We've been friends ___ childhood. | since
+= Вставь слово: I moved here five years ___. (назад) | ago
+= Вставь предлог: We arrived ___ the station early. | at
+= Вставь предлог: She got out ___ the car. | of
++ Мы ехали вдоль реки | We drove along the river | across to
++ Он вышел из комнаты | He walked out of the room | from into
++ Подожди до понедельника | Wait until Monday | by to
+
+## a2-phrasal | Фразовые глаголы: get up, look for | маленькое слово меняет смысл
+**Фразовый глагол** состоит из глагола и маленького слова, и вместе они значат что-то новое. **look** значит «смотреть», а **look for** значит «искать».
+
+| Глагол | Значение | Глагол | Значение |
+| --- | --- | --- | --- |
+| get up | вставать | look for | искать |
+| turn on / off | включить, выключить | look after | присматривать |
+| put on | надеть | find out | узнать |
+| take off | снять; взлететь | give up | сдаться, бросить |
+| wake up | просыпаться | come back | вернуться |
+| pick up | поднять, забрать | run out of | закончиться у кого-то |
+
+**Где ставить предмет:**
+
+- Существительное можно и после, и внутрь: turn **on the light** или turn **the light on**.
+- Местоимение только внутрь: turn **it** on. Не «turn on it».
+- У **look for, look after, run out of** части не разделяются: look for **it**.
+
+> We **ran out of** milk. Молоко закончилось. Подлежащее «мы», а не «молоко».
+---
+? I can't find my phone. Can you help me ___ it? | look for | look after | look at | look up to
+? It's dark. ___ the light, please. | Turn on | Turn off | Put on | Get up
+? It's cold. ___ your coat. | Put on | Take off | Turn on | Pick on
+? Where is the light? Включи его: | Turn it on. | Turn on it. | Turn on him. | Turn on.
+? Our plane ___ at nine. | takes off | puts off | gets up | turns off
+? We've ___ milk. Can you buy some? | run out of | run away | come out of | given out
+? Who ___ your cat when you travel? | looks after | looks for | looks at | looks up
+? Don't ___! You can do it. | give up | get up | give back | go up
+? What time do you ___ on Mondays? | get up | give up | put on | look up
+? I ___ that he was married. Я узнал. | found out | looked for | found up | picked up
+? She'll ___ from Spain on Friday. | come back | go up | come on | turn back on
+? Найди ошибку | Pick up it. | Pick it up. | Pick up the phone. | Pick the phone up.
+= Вставь слово: Take ___ your shoes, please. | off
+= Вставь слово: I woke ___ at five. | up
+= Вставь слово: He is looking ___ a job. (ищет) | for
+= Вставь слово: Turn ___ the TV, I want to sleep. | off
++ Я ищу свои ключи | I am looking for my keys | after at
++ Заберёшь меня в шесть? | Will you pick me up at six | for take
++ Он бросил курить | He gave up smoking | to smoke
+
+## a2-connectors | Because, so, although, when | как связать мысли
+Связки делают речь взрослой: вместо пяти коротких фраз получается одна мысль.
+
+| Связка | Значение | Пример |
+| --- | --- | --- |
+| **because** | потому что | I stayed home **because** I was ill. |
+| **because of** | из-за (+ предмет) | We were late **because of** the traffic. |
+| **so** | поэтому | I was ill, **so** I stayed home. |
+| **but** | но | It's small **but** nice. |
+| **although** | хотя | **Although** it was late, we went out. |
+| **however** | однако (новое предложение) | It's expensive. **However**, it's good. |
+| **so that** | чтобы | Write it down **so that** you don't forget. |
+
+- **because** ведёт к причине, **so** ведёт к следствию. Вместе их не ставят: либо Because I was ill, I stayed home, либо I was ill, so I stayed home.
+- То же с **although** и **but**: только одно из двух.
+- Порядок событий: **first, then, after that, finally**. **Before** и **after** могут стоять с -ing: before **going** to bed.
+- «Тоже»: I like it **too**. I don't like it **either**.
+---
+? I went to bed ___ I was tired. | because | so | but | although
+? I was tired, ___ I went to bed. | so | because | although | however
+? The flight was cancelled ___ the weather. | because of | because | so | although
+? ___ it was raining, we went for a walk. | Although | Because of | So | However
+? The hotel is old ___ comfortable. | but | so | because | although of
+? Speak slowly ___ everyone understands. | so that | because of | although | however
+? It's a good phone. ___, it's too expensive. | However | Because | So that | Although
+? Найди ошибку | Because I was late, so I took a taxi. | Because I was late, I took a taxi. | I was late, so I took a taxi. | I took a taxi because I was late.
+? I don't like coffee. My wife doesn't like it ___. | either | too | also not | neither not
+? Brush your teeth before ___ to bed. | going | go | to go | went
+? ___ we had dinner, then we watched a film. | First | Finally | Before | However
+? I like tea, and my brother likes it ___. | too | either | neither | so that
+= because или because of: We stayed in ___ the rain. | because of
+= because или so: It was late, ___ we left. | so
+= Вставь слово «хотя»: ___ he is rich, he isn't happy. | although/though
+= Вставь слово: Call me after you ___ (finish) work. | finish
++ Я опоздал из-за пробок | I was late because of the traffic | so because
++ Он устал, поэтому ушёл домой | He was tired so he went home | because of
++ Сначала поешь, потом поговорим | First eat then we will talk | before after
+
+## a2-used-to | Used to: раньше было так | привычки, которых больше нет
+**used to + глагол** рассказывает о том, что было раньше постоянно, а теперь нет. По-русски это «раньше я…».
+
+- I **used to smoke**. Раньше я курил, сейчас нет.
+- She **used to live** in Kazan. Раньше она жила в Казани.
+- Отрицание и вопрос через did, и буква d пропадает: I **didn't use to** like coffee. **Did** you **use to** play football?
+
+**Не путай с похожей фразой:**
+
+| Фраза | Значение |
+| --- | --- |
+| I **used to get up** early. | Раньше я вставал рано. |
+| I'**m used to getting up** early. | Я привык вставать рано. |
+| I'**m getting used to** it. | Я к этому привыкаю. |
+
+- После **be used to** стоит предмет или глагол с **-ing**.
+- О разовом событии used to не говорят: I **went** to Paris in 2010, а не «I used to go to Paris in 2010».
+- «Сейчас я обычно делаю» это **usually**: I **usually** get up at eight.
+---
+? Раньше я курил. | I used to smoke. | I use to smoke. | I am used to smoke. | I used smoking.
+? She ___ live in Moscow, but now she lives in Berlin. | used to | uses to | is used to | use to
+? I didn't ___ like vegetables. | use to | used to | using to | uses to
+? ___ you use to have long hair? | Did | Were | Do | Have
+? Я привык к шуму. | I'm used to the noise. | I used to the noise. | I use to the noise. | I'm use to noise.
+? He is used to ___ at night. | working | work | worked | works
+? We used to ___ every summer. | travel | travelling | travelled | travels
+? I ___ to Paris in 2010, один раз. | went | used to go | am used to go | use to go
+? Сейчас я обычно встаю в семь. | I usually get up at seven. | I used to get up at seven. | I use to get up at seven. | I'm used get up at seven.
+? It was hard, but I'm ___ used to it. | getting | get | used | go
+? There ___ be a cinema here. | used to | was used to | is used to | use
+? Найди ошибку | I am used to get up early. | I am used to getting up early. | I used to get up early. | I usually get up early.
+= Вставь пропуск: I ___ to play the guitar. (раньше играл) | used
+= Вставь пропуск: Did she ___ to work here? | use
+= Поставь глагол (drive): I'm used to ___ in the city. | driving
++ Раньше мы были друзьями | We used to be friends | are use
++ Раньше он не пил кофе | He didn't use to drink coffee | used was
++ Я привык жить один | I am used to living alone | live use
