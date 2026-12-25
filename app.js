@@ -2083,6 +2083,8 @@ function flowRec() {
   const start = baseLv(LP());
   const r = (LP().flow ||= { lv: start, n: 0, ok: 0, run: 0, best: 0, queue: [], seen: [], miss: [] });
   r.queue ||= []; r.seen ||= []; r.miss ||= []; r.strip ||= []; r.forms ||= {};
+  // сложность всегда внутри моего уровня; если уровень сменили в обход, начинаем его сначала и без старых заданий
+  if (S.lang !== 'ru') { const st = stageOf(); if (r.lv < st || r.lv >= st + 1) { r.lv = st; r.queue = []; } }
   return r;
 }
 const flowLevel = (lv = flowRec().lv) => FLOW_LEVELS[clamp(Math.floor(lv) - 1, 0, FLOW_LEVELS.length - 1)];
@@ -2224,7 +2226,8 @@ async function mixFetch(only = '') {
   const lang = S.lang, st = stageOf();
   let arrived = false;
   try {
-    const known = shuffle(D().words.filter((w) => status(w.id) !== 'new').map((w) => w.w)).slice(0, 12);
+    // только слова не выше моего уровня: выученное слово B2 сделало бы задание A1 трудным
+    const easy = FLOW_LEVELS.slice(0, st), known = shuffle(D().words.filter((w) => easy.includes(w.lvl) && status(w.id) !== 'new').map((w) => w.w)).slice(0, 12);
     const got = await window.DLANG_AI({ mode: 'mix', lang, level: stageId(), part: +clamp(r.lv - st, 0, 0.99).toFixed(2), need: only ? Array(6).fill(only) : mixNeed(10), words: known, miss: r.miss.slice(0, 6), avoid: [...r.seen.slice(-30), ...r.queue.map(mixSeen)] });
     const mine = LP(lang).flow || r;
     const list = (got?.tasks || []).filter(mixValid).filter((t) => !mine.seen.includes(mixSeen(t))).map((t) => ({ ...t, st }));
