@@ -386,6 +386,12 @@ const IC = {
   cards: '<svg viewBox="0 0 24 24"><rect x="8" y="3" width="12" height="15" rx="2.5" fill="currentColor" opacity=".55"/><rect x="4" y="6" width="12" height="15" rx="2.5" fill="currentColor"/></svg>',
 };
 // значки меню: одна линия, один цвет
+const FORM_IC = {
+  listen: '<svg class="ic" viewBox="0 0 24 24"><path d="M4.5 15.5v-3a7.5 7.5 0 0 1 15 0v3"/><rect x="3.5" y="13.5" width="4.5" height="6.5" rx="2"/><rect x="16" y="13.5" width="4.5" height="6.5" rx="2"/></svg>',
+  read: '<svg class="ic" viewBox="0 0 24 24"><path d="M12 6.8C9.800 5.200 7 4.800 3.500 5v13c3.500-.2 6.300.2 8.500 1.800 2.200-1.600 5-2 8.500-1.800V5c-3.500-.2-6.300.2-8.500 1.800zM12 7v12.500"/></svg>',
+  speak: '<svg class="ic" viewBox="0 0 24 24"><rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3"/></svg>',
+  write: '<svg class="ic" viewBox="0 0 24 24"><path d="M4.500 19.500l1-4.200L16 4.800a2.050 2.050 0 0 1 2.900 0l.3.3a2.050 2.050 0 0 1 0 2.900L8.700 18.500zM13.500 7.300l3.200 3.200"/></svg>',
+};
 const NAV_IC = {
   learn: '<svg class="ic" viewBox="0 0 24 24"><path d="M3.5 19.5h5v-5h5.5v-5h5.5V4.5"/></svg>',
   theory: '<svg class="ic" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12.5" rx="2.6"/><path d="M8 20.5l1.6-4M16 20.5l-1.6-4M7.5 11.5c2-3.4 3.4-3.4 4.5-1.4s2.6 1.6 4.5-1.6"/></svg>',
@@ -506,13 +512,13 @@ function tabbar(page) {
 }
 
 // ---------- мой уровень ----------
-// Уровень один на весь язык. К следующему ведут три дороги: слова этого уровня, темы теории и практика.
-// Уровень поднимается, когда пройдены все три, и сам не падает.
+// Уровень один на весь язык. К следующему ведёт живая практика: почти без ошибок в последних сорока заданиях — и уровень поднимается.
+// Слова и темы теории считаются рядом, но не держат. Сам уровень не падает.
 const WORDS_GOAL = 0.9;   // столько слов уровня достаточно, чтобы идти дальше
 const stageOf = (lang = S.lang) => { const p = S.langs[lang]; const start = baseLv(p, lang); return clamp(p?.stage || start, 1, 6); };
 const stageId = (lang = S.lang) => FLOW_LEVELS[stageOf(lang) - 1];
 const nextId = () => FLOW_LEVELS[Math.min(stageOf(), 5)];
-function setStage(n) { const p = LP(); p.stage = clamp(n, 1, 6); p.stageAt = Date.now(); skillStamp(); }
+function setStage(n) { const p = LP(); p.stage = clamp(n, 1, 6); p.stageAt = Date.now(); const r = flowRec(), sk = skillsRec(); r.strip = []; r.lv = p.stage; if (quiz) quiz.up = false; for (const k of Object.keys(SKILLS)) sk[k].lv = Math.max(sk[k].lv, p.stage); skillStamp(); }
 function levelParts() {
   const n = stageOf(), id = stageId(), list = levelWords(id), course = D().course?.find((l) => l.id === id), r = skillsRec();
   const lvs = [...skillKinds().map((k) => r[k].lv), flowRec().lv];
@@ -521,43 +527,30 @@ function levelParts() {
   const parts = {};
   if (list.length) parts.words = { v: clamp((learned + near) / (list.length * WORDS_GOAL), 0, 1), done: learned, all: list.length };
   if (course) { const done = levelDone(course); parts.theory = { v: done / course.topics.length, done, all: course.topics.length }; }
-  parts.practice = { v: lvs.reduce((a, lv) => a + clamp(lv - n, 0, 1), 0) / lvs.length, done: lvs.filter((lv) => lv >= n + 1).length, all: lvs.length };
+  if (S.lang !== 'ru') parts.practice = { v: proofShare() };
+  else parts.practice = { v: lvs.reduce((a, lv) => a + clamp(lv - n, 0, 1), 0) / lvs.length, done: lvs.filter((lv) => lv >= n + 1).length, all: lvs.length };
   return parts;
 }
-const levelShare = () => { const p = Object.values(levelParts()); return p.reduce((a, x) => a + x.v, 0) / p.length; };
-const PART_NAME = { words: 'Слова', theory: 'Теория', practice: 'Практика' };
-function levelUp() {
-  if (S.lang === 'ru' || stageOf() >= 6 || Object.values(levelParts()).some((x) => x.v < 0.999)) return;
-  setStage(stageOf() + 1);
-  roadSeen = null;
-  openSheet(`<div class="up"><strong>${stageId()}</strong><h2>Новый уровень</h2><button class="btn btn-green btn-wide" data-act="close-sheet">Дальше</button></div>`);
-  sfx('done');
-}
-let roadSeen = null;   // с какой длины полосы растут при следующем показе
+const levelShare = () => { if (S.lang !== 'ru') return proofShare(); const p = Object.values(levelParts()); return p.reduce((a, x) => a + x.v, 0) / p.length; };
+const PART_NAME = { words: 'Слова', theory: 'Теория' };
+let roadSeen = null;   // сколько ответов полосы уже показано: новые проявляются по одному
 function roadView() {
-  const parts = levelParts(), was = roadSeen || {}, share = Math.floor(levelShare() * 100);
   return `<section class="rd">
     <button class="rd-now" data-act="level-sheet" aria-label="Мой уровень ${stageId()}">${stageId()}</button>
-    <div class="rd-way"><div class="rd-bar" role="img" aria-label="До ${nextId()}: ${share} %">${Object.entries(parts).map(([k, x]) => `<span class="rd-${k}"><i style="--to:${(x.v * 100).toFixed(2)}%;width:${was[k] ?? 0}%"></i></span>`).join('')}</div>
-    <p>${share} %</p></div>
+    <button class="rd-way" data-act="level-sheet">${stripView('', Math.min(roadSeen ?? 0, PROOF))}<p>${Math.floor(proofShare() * 100)} %</p></button>
     <span class="rd-next" aria-hidden="true">${nextId()}</span>
   </section>`;
 }
-function roadRun() {
-  $$('.rd-bar i').forEach((el, i) => { el.getBoundingClientRect(); el.style.transitionDelay = `${i * 90}ms`; el.style.width = el.style.getPropertyValue('--to'); });
-  roadSeen = Object.fromEntries(Object.entries(levelParts()).map(([k, x]) => [k, x.v * 100]));
-}
 function levelSheet() {
-  const parts = levelParts(), r = skillsRec(), n = stageOf();
+  const parts = levelParts(), n = stageOf(), sum = proofSum();
   const left = {
     words: parts.words && Math.max(0, Math.ceil(parts.words.all * WORDS_GOAL) - parts.words.done), theory: parts.theory && parts.theory.all - parts.theory.done,
   };
   const row = (k, text, href) => `<a class="lv-row rm-${k}" href="${href}" data-act="sheet-go" data-to="${href}"><b>${PART_NAME[k]}</b><span>${text}</span><div class="progress"><i style="width:${(parts[k].v * 100).toFixed(1)}%"></i></div></a>`;
-  const low = [...skillKinds().map((k) => [SKILLS[k][0], r[k].lv]), ['Грамматика', flowRec().lv]].filter(([, lv]) => lv < n + 1).map(([name]) => name.toLowerCase());
   openSheet(`<div class="lv"><h2>${stageId()}${n < 6 ? ` → ${nextId()}` : ''}</h2>
+    <a class="lv-row rm-practice" href="#/skills" data-act="sheet-go" data-to="#/skills"><b>Практика</b><span>${String(sum).replace('.', ',')} из ${PROOF_OK}</span>${stripView()}<small>Нужно ${PROOF_OK} верных из последних ${PROOF}</small></a>
     ${parts.words ? row('words', left.words ? `ещё ${words(left.words)}` : 'готово', '#/cats') : ''}
     ${parts.theory ? row('theory', left.theory ? `ещё ${left.theory} ${plural(left.theory, 'тема', 'темы', 'тем')}` : 'готово', '#/theory') : ''}
-    ${row('practice', low.length ? `подтянуть: ${low.join(', ')}` : 'готово', '#/skills')}
     ${historyChart()}
     <div class="lv-pick"><span>Мой уровень</span><div class="seg-row">${FLOW_LEVELS.slice(0, Math.max(4, n)).map((id, i) => `<button class="${i + 1 === n ? 'on' : ''}" data-act="set-stage" data-n="${i + 1}">${id}</button>`).join('')}</div></div>
   </div>`);
@@ -656,11 +649,13 @@ function renderLearn() {
       <article class="tl rm-theory"><h2><a data-grow href="#/theory">Теория ${course ? course.id : ''}</a></h2>${sign('theory')}
         <p class="tl-num"><strong>${th[0]}</strong><span>${th[1]}</span></p>${thBtn}</article>
       <article class="tl rm-practice"><h2><a data-grow href="#/skills">Практика</a></h2>${sign('practice')}
-        <p class="tl-num"><strong>${Math.floor(parts.practice.v * 100)} %</strong><span>${native ? 'пройдено' : `до ${nextId()}`}</span></p><button class="tl-btn" data-act="flow-start"><span>Начать</span></button></article>
+        <p class="tl-num"><strong>${native ? `${Math.floor(parts.practice.v * 100)} %` : flowRec().n}</strong><span>${native ? 'пройдено' : plural(flowRec().n, 'задание', 'задания', 'заданий')}</span></p><button class="tl-btn" data-act="flow-start"><span>Начать</span></button></article>
     </section></div>
     ${skillAi() ? `<form class="askbar" data-form="ask">${sign('talk')}<input name="q" autocomplete="off" placeholder="Что непонятно?" aria-label="Вопрос помощнику"><button aria-label="Спросить">${NAV_IC.send}</button>${(LP().talks || []).length ? `<button type="button" class="askbar-old" data-act="talks">Разборы</button>` : ''}</form>` : ''}`;
 }
-afterRender.learn = () => { roadRun(); setTimeout(levelUp, 700); };
+afterRender.learn = () => { roadSeen = strip().length; };
+// пачка заданий готовится, пока человек выбирает, с чего начать
+afterRender.skills = () => { if (S.lang !== 'ru' && !quiz && route()[1] !== 'go' && !flowRec().queue.some((t) => t.st === stageOf() && mixValid(t))) mixFetch(); };
 
 // ---------- категории ----------
 function catList() {
@@ -1149,6 +1144,7 @@ const quizQ = () => quiz.qs[quiz.i];
 
 function renderQuiz() {
   if (quiz.kind === 'flow' && quiz.i >= quiz.qs.length) quiz.qs.push(flowNext());
+  if (quizQ()?.form || quizQ()?.wait) return renderMix();
   if (quiz.i >= quiz.qs.length) return renderQuizEnd();
   const q = quizQ(), done = quiz.answered, last = quiz.log[quiz.log.length - 1], flow = quiz.kind === 'flow' ? flowRec() : null;
   let body = '';
@@ -1174,6 +1170,7 @@ function renderQuiz() {
 }
 function checkQuiz() {
   const q = quizQ();
+  if (q.form || q.wait) return checkMix();
   let given, right, ok;
   if (q.kind === 'c') { given = quiz.sel; right = q.right; ok = given === right; }
   else if (q.kind === 't') { given = ($('#cq-typed')?.value || '').trim(); quiz.typed = given; right = q.accept[0]; ok = q.accept.some((a) => norm(a) === norm(given)); if (!given) return; }
@@ -1235,7 +1232,7 @@ function renderQuizEnd() {
 document.addEventListener('keydown', (e) => {
   if (talk || !quiz || route()[1] !== 'quiz' || quiz.i >= quiz.qs.length) return;
   if (e.key === 'Enter' && e.target.closest?.('button, a') && !e.target.closest('.choice, .tile')) return;
-  if (e.key === 'Enter') { e.preventDefault(); return quiz.answered ? actions['cq-next']() : checkQuiz(); }
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); return quiz.answered ? actions['cq-next']() : checkQuiz(); }
   if (!quiz.answered && quizQ().kind === 'c' && /^[1-4]$/.test(e.key)) { quiz.sel = quizQ().options[+e.key - 1] ?? quiz.sel; render(); }
 });
 
@@ -1958,13 +1955,22 @@ function renderSkills(arg) {
   const r = skillsRec(), ai = skillAi(), native = S.lang === 'ru';
   const fr = flowRec(), share = levelParts().practice.v;
   const tile = (lv, title, n, act) => `<button class="pt" ${act}><strong>${native ? '' : flowLevel(lv)}</strong><b>${title}</b><small>${n ? `${n} ${plural(n, 'раз', 'раза', 'раз')}` : 'не начато'}</small><div class="progress"><i style="width:${Math.round((lv % 1) * 100)}%"></i></div></button>`;
+  if (!native) {
+    const forms = flowRec().forms, avg = (l) => (l?.length ? Math.round((l.reduce((a, v) => a + v, 0) / l.length) * 100) : 0);
+    return `<header class="page-head"><h1>Практика</h1></header>
+      <button class="hero rm-practice pr-go" data-act="flow-start">${sign('practice')}<span class="tl-num"><strong>${Math.floor(share * 100)} %</strong><span>до ${nextId()}</span></span><span class="tl-btn">Начать</span>${stripView()}</button>
+      ${ai ? `<section class="fms">${Object.entries(FORMS).map(([id, [name, kind]]) => `<button class="fm" data-act="flow-form" data-form="${id}" ${HEARD.has(id) && !window.speechSynthesis ? 'disabled' : ''}>${FORM_IC[kind]}<b>${name}</b><div class="progress"><i style="width:${avg(forms[id]?.last)}%"></i></div></button>`).join('')}</section>
+      <h2 class="h2">Большие задания</h2>` : ''}
+      <section class="pts is-four">${skillKinds().map((k) => tile(r[k].lv, SKILLS[k][0], r[k].n, `data-act="sk-start" data-kind="${k}" ${ai ? '' : 'disabled'}`)).join('')}</section>
+      ${ai ? '<button class="btn btn-ghost pr-all" data-act="sk-check-all">Проверить все навыки</button>' : '<p class="sk-note">Живая практика работает внутри Дворца. Здесь — слова, фразы и вопросы курса.</p>'}
+      ${historyChart()}`;
+  }
   return `<header class="page-head"><h1>Практика</h1></header>
-    <section class="hero rm-practice">${sign('practice')}<p class="tl-num"><strong>${Math.floor(share * 100)} %</strong><span>${native ? 'пройдено' : `до ${nextId()}`}</span></p>
+    <section class="hero rm-practice">${sign('practice')}<p class="tl-num"><strong>${Math.floor(share * 100)} %</strong><span>пройдено</span></p>
       <div class="progress"><i style="width:${share * 100}%"></i></div>
       <div class="tl-acts"><button class="tl-btn" data-act="flow-start">Начать</button>${ai ? '<button class="tl-btn is-light" data-act="sk-check-all">Проверить все навыки</button>' : ''}</div></section>
     <section class="pts">${tile(fr.lv, 'Грамматика и слова', fr.n, 'data-act="flow-start"')}${skillKinds().map((k) => tile(r[k].lv, SKILLS[k][0], r[k].n, `data-act="sk-start" data-kind="${k}" ${ai ? '' : 'disabled'}`)).join('')}</section>
-    ${ai ? '' : '<p class="sk-note">Слушание, говорение, чтение и письмо работают внутри Дворца.</p>'}
-    ${native ? '' : historyChart()}`;
+    ${ai ? '' : '<p class="sk-note">Чтение и письмо работают внутри Дворца.</p>'}`;
 }
 async function startSkill(kind, chain = []) {
   const r = skillsRec()[kind], lang = S.lang;
@@ -2027,14 +2033,15 @@ function skillMic() {
   const Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!Rec) return toast('В этом браузере нет распознавания речи. Скажи ответ вслух и запиши его текстом.');
   if (hearing) { hearing.stop(); return; }
-  const rec = (hearing = new Rec()), k = skill, box = $('#sk-text'), before = box.value.trim();
-  rec.lang = LANGS[k.lang].speech;
+  const rec = (hearing = new Rec()), mix = quiz?.kind === 'flow' && route()[1] === 'quiz', id = mix ? '#mx-text' : '#sk-text', before = $(id).value.trim();
+  if (mix) quiz.voice = true;
+  rec.lang = LANGS[mix ? S.lang : skill.lang].speech;
   rec.continuous = true;
   rec.interimResults = true;
-  rec.onresult = (e) => { const said = [...e.results].map((x) => x[0].transcript).join(' '); const el = $('#sk-text'); if (el) el.value = `${before} ${said}`.trim(); };
+  rec.onresult = (e) => { const said = [...e.results].map((x) => x[0].transcript).join(' '); const el = $(id); if (el && !el.disabled) { el.value = `${before} ${said}`.trim(); if (mix) quiz.typed = el.value; } };
   rec.onerror = (e) => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') toast('Нет доступа к микрофону. Разреши его для сайта.'); };
-  rec.onend = () => { hearing = null; const b = $('[data-act="sk-mic"]'); if (b) { b.textContent = 'Говорить ещё'; b.classList.remove('btn-red'); } };
-  try { rec.start(); const b = $('[data-act="sk-mic"]'); b.textContent = 'Остановить запись'; b.classList.add('btn-red'); } catch { hearing = null; }
+  rec.onend = () => { hearing = null; const b = $('[data-act="sk-mic"]'); if (b && mix) b.classList.remove('is-on'); else if (b) { b.textContent = 'Говорить ещё'; b.classList.remove('btn-red'); } };
+  try { rec.start(); const b = $('[data-act="sk-mic"]'); if (mix) b.classList.add('is-on'); else { b.textContent = 'Остановить запись'; b.classList.add('btn-red'); } } catch { hearing = null; }
 }
 function renderSkill() {
   const k = skill, name = SKILLS[k.kind][0];
@@ -2075,7 +2082,7 @@ let flowBusy = false, flowDownAt = 0;
 function flowRec() {
   const start = baseLv(LP());
   const r = (LP().flow ||= { lv: start, n: 0, ok: 0, run: 0, best: 0, queue: [], seen: [], miss: [] });
-  r.queue ||= []; r.seen ||= []; r.miss ||= [];
+  r.queue ||= []; r.seen ||= []; r.miss ||= []; r.strip ||= []; r.forms ||= {};
   return r;
 }
 const flowLevel = (lv = flowRec().lv) => FLOW_LEVELS[clamp(Math.floor(lv) - 1, 0, FLOW_LEVELS.length - 1)];
@@ -2142,25 +2149,227 @@ async function flowFetch() {
   flowBusy = false;
 }
 function flowNext() {
+  if (S.lang !== 'ru') return mixNext();
   const r = flowRec();
   let t = null;
   while (r.queue.length && !t) { const raw = r.queue.shift(); if (flowValid(raw)) t = { ...flowPrep(raw), ai: 1 }; }
   if (r.queue.length < 4) flowFetch();
   return t || flowLocal();
 }
-function startFlow() {
-  quiz = { kind: 'flow', qs: [flowNext()], i: 0, sel: null, picked: [], answered: false, log: [] };
-  go('#/theory/quiz');
+function startFlow(only = '') {
+  quiz = { kind: 'flow', lang: S.lang, only, qs: [], i: 0, sel: null, picked: [], answered: false, log: [] };
+  quiz.qs.push(flowNext());
+  if (location.hash === '#/theory/quiz') render(); else go('#/theory/quiz');
+  setTimeout(mixEnter, 60);
 }
 function flowGrade(q, ok, right) {
   const r = flowRec();
   r.n++;
   if (ok) { r.ok++; r.run++; r.best = Math.max(r.best || 0, r.run); r.lv += FLOW_UP; }
   else { r.run = 0; r.lv -= FLOW_DOWN; r.miss.unshift(`${q.text} = ${right}`); r.miss = r.miss.slice(0, 8); }
-  r.lv = clamp(r.lv, 1, FLOW_LEVELS.length + 0.99);
+  r.lv = S.lang === 'ru' ? clamp(r.lv, 1, FLOW_LEVELS.length + 0.99) : clamp(r.lv, stageOf(), stageOf() + 0.99);
   r.seen.push(q.text);
   r.seen = r.seen.slice(-80);
   skillStamp();
+}
+// ---------- живая практика: понять и ответить самому ----------
+// Двенадцать видов заданий. Слова отдельно не спрашиваем: нужен смысл, намерение или собственная фраза.
+// Задания составляет и проверяет нейросеть Дворца (mode: mix и check).
+const FORMS = {
+  hear: ['Понять на слух', 'listen'], dict: ['Записать на слух', 'listen'], retell: ['Пересказать', 'listen'],
+  sense: ['Понять намёк', 'read'], gist: ['Передать суть', 'read'],
+  reply: ['Ответить', 'speak'], say: ['Сказать по ситуации', 'speak'], ask: ['Задать вопрос', 'speak'],
+  thought: ['Передать мысль', 'write'], same: ['Сказать иначе', 'write'], fix: ['Найти ошибку', 'write'], define: ['Объяснить слово', 'write'],
+};
+const HEARD = new Set(['hear', 'dict', 'retell']), PICKED = new Set(['hear', 'sense']);
+const LEAD = { dict: 'Запиши, что слышишь', fix: 'Найди ошибку и напиши верно', define: 'Объясни, не называя само слово', thought: 'Передай эту мысль' };
+// Переход на следующий уровень: 36 верных из последних 40. «Почти» — половина ответа.
+const PROOF = 40, PROOF_OK = 36;
+const strip = () => (flowRec().strip ||= []);
+const proofSum = () => strip().reduce((a, v) => a + v, 0);
+const proofShare = () => clamp(proofSum() / PROOF_OK, 0, 1);
+const canHear = () => !!window.speechSynthesis && !quiz?.mute;
+const stripView = (cls = '', from = PROOF) => { const s = strip(); return `<div class="st40 ${cls}" role="img" aria-label="До ${nextId()}: ${Math.floor(proofShare() * 100)} %">${Array.from({ length: PROOF }, (_, i) => `<i${s[i] === undefined ? '' : ` class="${s[i] >= 1 ? 'ok' : s[i] > 0 ? 'slip' : 'miss'}${i >= from ? ' new' : ''}" style="--d:${Math.max(0, i - from) * 18}ms"`}></i>`).join('')}</div>`; };
+
+const has = (x) => typeof x === 'string' && !!x.trim();
+function mixValid(t) {
+  if (!t || !FORMS[t.form]) return false;
+  if (HEARD.has(t.form) ? !has(t.line) : t.form !== 'say' && t.form !== 'ask' && !has(t.text)) return false;
+  if (!LEAD[t.form] && !has(t.task)) return false;
+  if (PICKED.has(t.form)) return has(t.right) && Array.isArray(t.wrong) && t.wrong.filter((x) => has(x) && norm(x) !== norm(t.right)).length >= 2;
+  if (t.form === 'fix') return t.accept?.some(has) && !t.accept.some((x) => plain(x) === plain(t.text) && norm(x) === norm(t.text));
+  return t.form === 'dict' || has(t.sample);
+}
+function mixPrep(t) {
+  const q = { topicId: '', form: t.form, kind: PICKED.has(t.form) ? 'c' : 'w', task: t.task || LEAD[t.form] || '', text: t.text || '', line: t.line || '', sample: t.sample || t.accept?.[0] || '', accept: (t.accept || []).filter(has), look: t.look || '', why: t.why || '' };
+  if (q.kind === 'c') Object.assign(q, { right: t.right, options: shuffle([t.right, ...[...new Set(t.wrong.filter((x) => has(x) && norm(x) !== norm(t.right)))].slice(0, 3)]) });
+  return q;
+}
+const mixSeen = (q) => `${q.text || q.line || q.task}`.replace(/\s+/g, ' ').slice(0, 90);
+// Чего просить у нейросети: все виды понемногу, те, где чаще ошибаюсь, — чаще
+function mixNeed(n) {
+  const forms = flowRec().forms, bag = Object.keys(FORMS).filter((f) => canHear() || !HEARD.has(f)), out = [];
+  while (out.length < n) {
+    const left = bag.filter((f) => !out.slice(-bag.length + 1).includes(f)), weight = left.map((f) => { const l = forms[f]?.last || []; return 1 + (l.length ? 2 * (1 - l.reduce((a, v) => a + v, 0) / l.length) : 0.6); });
+    let x = Math.random() * weight.reduce((a, v) => a + v, 0), i = 0;
+    while (i < left.length - 1 && (x -= weight[i]) > 0) i++;
+    out.push(left[i]);
+  }
+  return out;
+}
+async function mixFetch(only = '') {
+  const r = flowRec();
+  if (flowBusy || !flowAi()) return;
+  flowBusy = true;
+  const lang = S.lang, st = stageOf();
+  let arrived = false;
+  try {
+    const known = shuffle(D().words.filter((w) => status(w.id) !== 'new').map((w) => w.w)).slice(0, 12);
+    const got = await window.DLANG_AI({ mode: 'mix', lang, level: stageId(), part: +clamp(r.lv - st, 0, 0.99).toFixed(2), need: only ? Array(6).fill(only) : mixNeed(10), words: known, miss: r.miss.slice(0, 6), avoid: [...r.seen.slice(-30), ...r.queue.map(mixSeen)] });
+    const mine = LP(lang).flow || r;
+    const list = (got?.tasks || []).filter(mixValid).filter((t) => !mine.seen.includes(mixSeen(t))).map((t) => ({ ...t, st }));
+    arrived = list.length > 0;
+    mine.queue = [...(mine.queue || []), ...list].slice(-40);
+    save();
+  } catch (e) { console.warn('mix', e.message); }
+  if (!arrived) flowDownAt = Date.now();
+  flowBusy = false;
+  if (quiz?.kind === 'flow' && quiz.lang === lang && S.lang === lang && quizQ()?.wait) { quiz.qs[quiz.i] = flowNext(); if (route()[1] === 'quiz') { render(); mixEnter(); } }
+}
+// Пока нейросеть составляет задания: фразы и примеры, которые уже есть в приложении
+function mixLocal(only) {
+  const r = flowRec(), lv = stageId(), fresh = (x) => !r.seen.includes(mixSeen(x));
+  const make = {
+    thought: () => { const x = pick(D().phrases.filter((y) => y.lvl === lv && y.t.split(' ').length > 2)); return x && { form: 'thought', text: x.t, sample: x.w, why: x.note || '' }; },
+    dict: () => { const x = pick(D().base.filter((w) => w.lvl === lv && w.ex && w.ex.split(' ').length > 4)); return x && canHear() && { form: 'dict', line: x.ex, why: x.exr || '' }; },
+  };
+  for (let n = 0; n < 16; n++) { const t = make[only || pick(['thought', 'dict'])]?.(); if (t && mixValid(t) && fresh(t)) return mixPrep(t); }
+  return null;
+}
+function mixNext() {
+  const r = flowRec(), only = quiz?.only || '', st = stageOf(), before = (quiz?.qs || []).slice(-3).map((q) => q.form);
+  r.queue = r.queue.filter((t) => t.st === st && mixValid(t));
+  const fits2 = (t) => (!only || t.form === only) && (canHear() || !HEARD.has(t.form));
+  let i = r.queue.findIndex((t) => fits2(t) && !before.includes(t.form));
+  if (i < 0) i = r.queue.findIndex(fits2);
+  const t = i < 0 ? null : r.queue.splice(i, 1)[0], ai = flowAi();
+  if (r.queue.filter(fits2).length < (only ? 2 : 5)) mixFetch(only);
+  if (t) return mixPrep(t);
+  if (!ai) return only ? { wait: 1, fail: 1 } : flowLocal();
+  return mixLocal(only) || { wait: 1 };
+}
+function mixEnter() {
+  const q = quiz && quizQ();
+  if (!q?.form) return;
+  window.speechSynthesis?.cancel();
+  if (HEARD.has(q.form)) tts(q.line);
+  if (q.kind === 'w' && matchMedia('(hover: hover)').matches) $('#mx-text')?.focus();
+}
+
+const expand = [[/\bcan't\b/g, 'can not'], [/\bcannot\b/g, 'can not'], [/\bwon't\b/g, 'will not'], [/n't\b/g, ' not'], [/'m\b/g, ' am'], [/'re\b/g, ' are'], [/'ll\b/g, ' will'], [/'ve\b/g, ' have'], [/\b(it|that|he|she|there|what|where|who|how|here)'s\b/g, '$1 is']];
+const plain = (s) => expand.reduce((x, [a, b]) => x.replace(a, b), norm(String(s))).replace(/[—–-]/g, ' ').replace(/\s+/g, ' ').trim();
+// Диктант: какие слова потерялись. Одна буква в слове — описка, не ошибка
+function dictCheck(given, line) {
+  const a = plain(given).split(' '), b = plain(line).split(' '), same = (x, y) => x === y || (Math.min(x.length, y.length) > 3 && lev(x, y) <= 1);
+  const m = Array.from({ length: a.length + 1 }, () => Array(b.length + 1).fill(0));
+  for (let i = a.length - 1; i >= 0; i--) for (let j = b.length - 1; j >= 0; j--) m[i][j] = same(a[i], b[j]) ? m[i + 1][j + 1] + 1 : Math.max(m[i + 1][j], m[i][j + 1]);
+  const lost = [];
+  for (let i = 0, j = 0; j < b.length;) { if (i < a.length && same(a[i], b[j])) { i++; j++; } else if (i < a.length && m[i + 1][j] >= m[i][j + 1]) i++; else lost.push(b[j++]); }
+  const off = Math.max(lost.length, a.length - m[0][0]);
+  return { v: off === 0 ? 1 : off === 1 && b.length >= 5 ? 0.5 : 0, lost };
+}
+
+const TITLE = { 1: 'Верно', 0.5: 'Почти', 0: 'Неверно' };
+function mixTop() {
+  const r = flowRec();
+  return `<div class="cq-top"><button class="icon-btn" data-act="cq-quit" aria-label="Закончить">${IC.close}</button>${quiz.only ? `<b class="grow">${FORMS[quiz.only][0]}</b>` : `${stripView('is-thin', quiz.answered ? strip().length - 1 : PROOF)}<b>${r.run > 1 ? `${r.run} подряд` : stageId()}</b>`}${quizQ().wait ? '' : askBtn()}</div>`;
+}
+function renderMix() {
+  const q = quizQ(), done = quiz.answered, last = quiz.log[quiz.log.length - 1], wait = quiz.checking, k = q.form;
+  if (q.wait) return `<div class="cq-quiz">${mixTop()}<div class="sk-wait">${sign('talk')}<p>${q.fail ? 'Не получилось получить задания.' : 'Готовлю задания…'}</p>${q.fail ? '<button class="btn btn-green" data-act="flow-again">Попробовать ещё раз</button>' : ''}</div></div>`;
+  const heard = HEARD.has(k), lead = LEAD[k] && !heard;
+  const player2 = heard ? `<div class="mx-play"><button class="btn btn-blue" data-act="mx-play">Слушать</button><button class="btn btn-ghost" data-act="mx-play" data-slow="1">Медленно</button>${done ? '' : '<button class="mx-mute" data-act="mx-mute">Без звука</button>'}</div>${done ? `<p class="mx-line">${lineView(q, last)}</p>` : ''}` : '';
+  const said = !heard && !lead && q.text ? (k === 'reply' || (k === 'ask' && q.text) ? `<div class="mx-say"><p>${esc(q.text)}</p><button class="say" data-act="mx-play" aria-label="Послушать">${IC.speaker}</button></div>` : `<p class="mx-line ${q.text.length < 90 ? 'is-big' : ''}">${esc(q.text).replace(/\n+/g, '<br>')}</p>`) : '';
+  const head = lead ? `<p class="cq-task">${LEAD[k]}${k === 'thought' ? ` ${LANGS[S.lang].in}` : ''}</p><h2 class="cq-q">${esc(q.text)}</h2>` : `<div class="mx-head">${player2}${said}<h2 class="cq-q ${player2 || said ? 'is-task' : ''}">${esc(q.task)}</h2></div>`;
+  const body = q.kind === 'c'
+    ? `<div class="choices one">${q.options.map((o, n) => `<button class="choice ${done ? (o === q.right ? 'right' : o === quiz.sel ? 'wrong' : '') : o === quiz.sel ? 'sel' : ''}" data-act="cq-pick" data-n="${n}" ${done ? 'disabled' : ''}><kbd>${n + 1}</kbd><span>${esc(o)}</span></button>`).join('')}</div>`
+    : `<div class="mx-box"><textarea class="type-input sk-area" id="mx-text" rows="${k === 'dict' || k === 'fix' || k === 'ask' ? 2 : 3}" spellcheck="false" autocapitalize="sentences" placeholder="Ответь ${LANGS[S.lang].in}" ${done || wait ? 'disabled' : ''}>${esc(quiz.typed ?? (k === 'fix' ? q.text : ''))}</textarea>${done || k === 'dict' || k === 'fix' || !canTalk() ? '' : `<button class="mx-mic" data-act="sk-mic" aria-label="Сказать вслух" ${wait ? 'disabled' : ''}>${MIC}</button>`}</div>`;
+  const tone = done ? (last.v >= 1 ? 'ok' : last.v > 0 ? 'slip' : 'bad') : '';
+  const fb = done ? `<div class="cq-fb ${tone}"><b>${TITLE[last.v]}</b>${last.better ? `<span>${last.v >= 1 ? 'Можно и так: ' : ''}${esc(last.better)}</span>` : ''}${last.note ? `<small class="cq-why">${esc(last.note)}</small>` : ''}${last.v < 1 ? whyBtn() : ''}</div>` : '';
+  const ready = q.kind === 'c' ? quiz.sel !== null : true;
+  return `<div class="cq-quiz mx">${mixTop()}${head}${body}${fb}
+    <div class="mx-acts"><button class="btn ${tone === 'bad' ? 'btn-red' : 'btn-green'} btn-wide" data-act="${done ? 'cq-next' : 'cq-check'}" ${wait || (!done && !ready) ? 'disabled' : ''}>${done ? 'Дальше' : wait ? 'Проверяю…' : 'Проверить'}</button>${done || wait || q.kind === 'c' ? '' : '<button class="btn btn-ghost" data-act="mx-skip">Не знаю</button>'}</div>
+  </div>`;
+}
+function lineView(q, last) {
+  if (q.form !== 'dict' || !last?.lost?.length) return esc(q.line);
+  const lost = [...last.lost];
+  return q.line.split(' ').map((w) => { const p = plain(w).split(' '), hit = p.some((x) => lost.includes(x)); if (hit) for (const x of p) { const i = lost.indexOf(x); if (i >= 0) lost.splice(i, 1); } return hit ? `<mark>${esc(w)}</mark>` : esc(w); }).join(' ');
+}
+const canTalk = () => !!(window.SpeechRecognition || window.webkitSpeechRecognition);
+const MIC = '<svg class="ic" viewBox="0 0 24 24"><rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg>';
+
+async function checkMix(skip = false) {
+  const me = quiz, q = quizQ();
+  if (me.answered || me.checking || q.wait) return;
+  let v = 0, better = '', note = q.why, lost, given = '';
+  if (q.kind === 'c') { given = me.sel; if (given === null) return; v = given === q.right ? 1 : 0; }
+  else {
+    given = skip ? '' : ($('#mx-text')?.value || '').trim();
+    if (!given && !skip) return $('#mx-text')?.focus();
+    hearing?.stop?.();
+    me.typed = given;
+    if (skip) { better = q.form === 'dict' ? '' : q.sample; }
+    else if (q.form === 'dict') ({ v, lost } = dictCheck(given, q.line));
+    else if (q.form === 'fix' && plain(given) === plain(q.text) && norm(given) === norm(q.text)) better = q.sample;
+    else if ([...q.accept, q.sample].some((x) => has(x) && plain(x) === plain(given))) v = 1;
+    else {
+      me.checking = true;
+      render();
+      try {
+        const got = await window.DLANG_AI({ mode: 'check', lang: S.lang, level: stageId(), part: +clamp(flowRec().lv - stageOf(), 0, 0.99).toFixed(2), form: q.form, task: q.task, text: q.text, line: q.line, sample: q.sample, look: q.look, answer: given, voice: !!me.voice });
+        if (quiz !== me || quizQ() !== q) return;
+        const known = { right: 1, slip: 0.5, wrong: 0 }[got?.verdict];
+        if (known === undefined) throw new Error('empty');
+        v = known; note = got.note || (v === 1 ? q.why : ''); better = has(got.better) && plain(got.better) !== plain(given) ? got.better : v === 1 ? '' : q.sample;
+      } catch (e) {
+        console.warn('check', e.message);
+        if (quiz !== me || quizQ() !== q) return;
+        me.checking = false;
+        render();
+        return toast('Не получилось проверить. Попробуй ещё раз.');
+      }
+      me.checking = false;
+    }
+  }
+  me.answered = true;
+  me.log = [...me.log, { topicId: '', text: q.text || q.line || q.task, given, right: q.right || better || q.sample || q.line, ok: v >= 1, v, better, note, lost, q }].slice(-3);
+  mixGrade(q, v, q.right || better || q.sample || q.line);
+  sfx(v > 0 ? 'ok' : 'bad');
+  if (route()[1] === 'quiz') { render(); $('.mx-acts')?.scrollIntoView({ block: 'end', behavior: 'smooth' }); }
+}
+function mixGrade(q, v, right) {
+  const r = flowRec(), st = stageOf();
+  r.n++;
+  if (v >= 1) { r.ok++; r.run++; r.best = Math.max(r.best || 0, r.run); }
+  if (v === 0) r.run = 0;
+  r.lv = clamp(clamp(r.lv, st, st + 0.99) + (v >= 1 ? FLOW_UP : v ? 0 : -FLOW_DOWN), st, st + 0.99);
+  if (v < 1) { r.miss.unshift(`${(q.text || q.line || q.task).slice(0, 90)} = ${String(right).slice(0, 90)}`); r.miss = r.miss.slice(0, 8); }
+  const f = (r.forms[q.form] ||= { n: 0, last: [] });
+  f.n++; f.last = [...f.last, v].slice(-10);
+  if (!quiz.only) { r.strip = [...strip(), v].slice(-PROOF); quiz.up = proofSum() >= PROOF_OK && st < 6; }
+  const sk = skillsRec()[FORMS[q.form][1]];
+  sk.lv = lvClamp(sk.lv + (v >= 1 ? 0.03 : v ? 0 : -0.04));
+  sk.n++;
+  r.seen = [...r.seen, mixSeen(q)].slice(-80);
+  skillStamp();
+}
+function levelUp() {
+  const n = stageOf() + 1;
+  setStage(n);
+  roadSeen = null;
+  openSheet(`<div class="up"><strong>${stageId()}</strong><h2>Новый уровень</h2><button class="btn btn-green btn-wide" data-act="close-sheet">Дальше</button></div>`);
+  sfx('done');
 }
 // ---------- помощник: объясняет непонятное место и разбирает ошибки ----------
 // Знает, что сейчас на экране и что уже отвечено; разговор хранится в LP().talks (последние 30) и едет между устройствами.
@@ -2203,6 +2412,7 @@ function lessonText() {
   return out.join('\n');
 }
 function questionText(q, log) {
+  if (q.form) return [`Вид задания: ${FORMS[q.form][0]}.`, `Задание: ${q.task}`, q.text ? `Материал: ${q.text}` : '', q.line ? `Прозвучало: ${q.line}` : '', q.options ? `Варианты: ${q.options.join('; ')}\nВерный: ${q.right}` : '', q.sample ? `Один из хороших ответов: ${q.sample}` : '', log ? `Ответ ученика: ${log.given || 'не ответил'}. Оценка: ${TITLE[log.v].toLowerCase()}.${log.better ? ` Исправленный вариант: ${log.better}.` : ''}${log.note ? ` Пояснение: ${log.note}` : ''}` : NOT_YET].filter(Boolean).join('\n');
   const t = q.topicId && courseTopic(q.topicId);
   return [t ? `Тема: ${t.title}` : '', `Задание: ${q.task || { c: 'выбрать верный вариант', t: 'написать ответ', b: 'собрать фразу' }[q.kind]}`, q.text,
     q.options ? `Варианты: ${q.options.join('; ')}` : '', `Верный ответ: ${q.right || q.accept?.join(' / ')}`, q.why ? `Правило: ${q.why}` : '',
@@ -2218,7 +2428,7 @@ function screenText() {
   const [page, arg] = route();
   if (sheetRoot.classList.contains('open')) return $('.sheet').innerText.slice(0, 1500);
   if (page === 'lesson' && lesson) return lessonText();
-  if (arg === 'quiz' && quiz) { const q = quizQ(); return q ? questionText(q, quiz.answered ? quiz.log[quiz.log.length - 1] : null) : ''; }
+  if (arg === 'quiz' && quiz) { const q = quizQ(); return q && !q.wait ? questionText(q, quiz.answered ? quiz.log[quiz.log.length - 1] : null) : ''; }
   if (page === 'skills' && arg === 'go' && skill) return skillText();
   if (page === 'theory' && arg) { const x = courseTopic(arg) || (D().theory || []).find((y) => y.id === arg); if (x) return `Правило «${x.title}»\n${x.md.slice(0, 4500)}`; }
   return '';
@@ -2422,8 +2632,13 @@ const actions = {
   'cq-tile': (el) => { if (quiz.answered) return; quiz.picked.push(+el.dataset.i); render(); },
   'cq-untile': (el) => { if (quiz.answered) return; quiz.picked = quiz.picked.filter((i) => i !== +el.dataset.i); render(); },
   'cq-check': checkQuiz,
-  'cq-next': () => { quiz.i++; Object.assign(quiz, { sel: null, picked: [], answered: false, typed: '' }); render(); window.scrollTo(0, 0); if (quiz.i < quiz.qs.length && quizQ().kind === 't') $('#cq-typed')?.focus(); },
-  'flow-start': startFlow,
+  'cq-next': () => { if (quiz.up) { levelUp(); quiz.qs = []; quiz.i = -1; } quiz.i++; Object.assign(quiz, { sel: null, picked: [], answered: false, typed: quiz.lang && S.lang !== 'ru' ? undefined : '', voice: false, checking: false }); render(); window.scrollTo(0, 0); if (quiz.i < quiz.qs.length && quizQ().kind === 't') $('#cq-typed')?.focus(); mixEnter(); },
+  'flow-start': () => startFlow(),
+  'flow-form': (el) => startFlow(el.dataset.form),
+  'flow-again': () => { flowDownAt = 0; startFlow(quiz?.only); },
+  'mx-play': (el) => { const q = quizQ(), was = S.settings.slow; window.speechSynthesis?.cancel(); S.settings.slow = !!el.dataset.slow; tts(q.line || q.text); S.settings.slow = was; },
+  'mx-mute': () => { window.speechSynthesis?.cancel(); quiz.mute = true; quiz.only = ''; quiz.qs[quiz.i] = flowNext(); render(); mixEnter(); },
+  'mx-skip': () => checkMix(true),
   'run-start': () => startQuiz('run'),
   'level-sheet': levelSheet,
   'sheet-go': (el) => { closeSheet(); go(el.dataset.to); },
@@ -2445,7 +2660,7 @@ const actions = {
   'sk-mic': skillMic,
   'sk-play': (el) => { window.speechSynthesis?.cancel(); const was = S.settings.slow; S.settings.slow = !!el.dataset.slow; tts(skill.data.text); S.settings.slow = was; },
   'sk-quit': () => { hearing?.stop?.(); window.speechSynthesis?.cancel(); skill = null; go('#/skills'); },
-  'cq-quit': () => { if (quiz.kind === 'flow') { quiz = null; return go('#/skills'); } if (quiz.log.length && !confirm('Закончить тест? Результат не сохранится.')) return; const back = quiz.kind === 'drill' ? '#/learn' : quiz.kind === 'topic' ? `#/theory/${quiz.topicId}` : `#/theory/lvl-${quiz.level}`; quiz = null; go(back); },
+  'cq-quit': () => { if (quiz.kind === 'flow') { hearing?.stop?.(); window.speechSynthesis?.cancel(); quiz = null; return go('#/skills'); } if (quiz.log.length && !confirm('Закончить тест? Результат не сохранится.')) return; const back = quiz.kind === 'drill' ? '#/learn' : quiz.kind === 'topic' ? `#/theory/${quiz.topicId}` : `#/theory/lvl-${quiz.level}`; quiz = null; go(back); },
   'th-read': (el) => { const r = theoryRead(); r[el.dataset.id] = !r[el.dataset.id]; save(); render(); },
   'ph-learn': (el) => { const cat = el.dataset.cat; learnPhrases(D().phrases.filter((x) => !cat || x.cat === cat), cat ? `#/phrases/${cat}` : '#/phrases'); },
   'ph-review': (el) => { const cat = el.dataset.cat; reviewPhrases(D().phrases.filter((x) => !cat || x.cat === cat), cat ? `#/phrases/${cat}` : '#/phrases'); },
@@ -2543,6 +2758,7 @@ document.addEventListener('submit', (e) => {
 });
 let assocTimer = null;
 document.addEventListener('input', (e) => {
+  if (e.target.id === 'mx-text' && quiz) { quiz.typed = e.target.value; return; }
   if (e.target.id === 'typed' && lesson) { $('[data-act=check]')?.toggleAttribute('disabled', !e.target.value.trim()); return; }
   const ta = e.target.closest('[data-assoc]');
   if (!ta) return;
