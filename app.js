@@ -1231,6 +1231,7 @@ function renderQuizEnd() {
 }
 document.addEventListener('keydown', (e) => {
   if (talk || !quiz || route()[1] !== 'quiz' || quiz.i >= quiz.qs.length) return;
+  if (e.target.closest?.('.ear-add')) return;
   if (e.key === 'Enter' && e.target.closest?.('button, a') && !e.target.closest('.choice, .tile')) return;
   if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); return quiz.answered ? actions['cq-next']() : checkQuiz(); }
   if (!quiz.answered && quizQ().kind === 'c' && /^[1-4]$/.test(e.key)) { quiz.sel = quizQ().options[+e.key - 1] ?? quiz.sel; render(); }
@@ -2022,7 +2023,7 @@ function skillCheck() {
   k.answer = answer;
   k.stage = 'grading';
   render();
-  window.DLANG_AI({ mode: 'grade', kind: k.kind, lang: k.lang, level: flowLevel(k.lv), part: +(k.lv % 1).toFixed(2), task: k.data.task, answer, ...(loud ? { alts: k.ear.alts, secs: Math.round(k.ear.secs), stops: k.ear.stops } : {}) }).then((got) => {
+  window.DLANG_AI({ mode: 'grade', kind: k.kind, lang: k.lang, level: flowLevel(k.lv), part: +(k.lv % 1).toFixed(2), task: k.data.task, answer, ...(loud ? { alts: k.ear.alts, typed: earTyped(k.ear), secs: Math.round(k.ear.secs), stops: k.ear.stops } : {}) }).then((got) => {
     if (skill !== k) return;
     if (typeof got?.score !== 'number') throw new Error('empty');
     k.result = got;
@@ -2034,11 +2035,20 @@ function skillCheck() {
 // ---------- ответ голосом ----------
 // Где задание на речь, поля для текста нет: ответ — только то, что расслышал браузер.
 // key: 'ear' — сам ответ, 'again' — повторить верную фразу вслух.
-const newEar = () => ({ said: '', cut: new Set(), alts: [], on: false, secs: 0, stops: 0, err: '' });
+const newEar = () => ({ said: '', cut: new Set(), typed: {}, last: -1, write: false, alts: [], on: false, secs: 0, stops: 0, err: '' });
 const earHome = () => (route()[0] === 'skills' ? skill : quiz);
 const earOf = (key) => { const h = earHome(); return h && (h[key] ||= newEar()); };
-// ответ без слов, которые я убрал: распознавание иногда дописывает лишнее
-const earSaid = (v) => (v?.said ? v.said.split(/\s+/).filter((w, i) => !v.cut.has(i)).join(' ') : '');
+// ответ без слов, которые я убрал, и с теми, что дописал: распознавание иногда слышит не то. typed: после какого слова → что дописано
+const earSaid = (v) => { const words = v?.said ? v.said.split(/\s+/) : []; return words.every((w, i) => v.cut.has(i)) ? '' : words.flatMap((w, i) => [v.cut.has(i) ? '' : w, v.typed[i] || '']).filter(Boolean).join(' '); };
+const earTyped = (v) => Object.values(v?.typed || {});
+// дописанное встаёт на место последнего зачёркнутого слова, а если такого нет — в конец
+const earHole = (v) => (v.cut.has(v.last) && !v.typed[v.last] ? v.last : -1);
+function earAdd(text) {
+  const v = earOf('ear'), add = text.replace(/\s+/g, ' ').trim(), hole = earHole(v), at = hole < 0 ? v.said.split(/\s+/).length - 1 : hole;
+  v.write = false;
+  if (add) v.typed[at] = [v.typed[at], add].filter(Boolean).join(' ');
+  earPaint('ear');
+}
 const canTalk = () => !!(window.SpeechRecognition || window.webkitSpeechRecognition);
 const canSay = () => canTalk() && !quiz?.still;
 const MIC = '<svg class="ic" viewBox="0 0 24 24"><rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg>';
@@ -2056,7 +2066,7 @@ function earStart(key, clear) {
   window.speechSynthesis?.cancel();
   const v = earOf(key), me = (hearing = { v, want: true, rec: null });
   if (clear || key === 'again') Object.assign(v, newEar());
-  Object.assign(v, { on: true, err: '' });
+  Object.assign(v, { on: true, err: '', write: false });
   let heard = 0;
   const listen = () => {
     const rec = (me.rec = new (window.SpeechRecognition || window.webkitSpeechRecognition)()), before = v.said;
@@ -2091,11 +2101,12 @@ const earTap = (key, clear) => (hearing?.v === earOf(key) ? earStop() : earStart
 function earView(key, idle = false) {
   const v = earOf(key), more = v.said && !v.on, words = v.said.split(/\s+/);
   return `<div class="ear${v.on ? ' is-on' : ''}${v.said ? ' has-said' : ''}" data-ear="${key}">
-    ${v.said || v.on ? `<p class="ear-said" aria-live="polite">${!v.said ? '<span>Слушаю…</span>' : idle || v.on ? esc(earSaid(v)) : words.map((w, i) => `<button data-act="ear-cut" data-i="${i}" aria-pressed="${v.cut.has(i)}">${esc(w)}</button>`).join(' ')}</p>` : ''}
+    ${v.said || v.on ? `<p class="ear-said" aria-live="polite">${!v.said ? '<span>Слушаю…</span>' : idle || v.on ? esc(earSaid(v)) : words.map((w, i) => `<button data-act="ear-cut" data-i="${i}" aria-pressed="${v.cut.has(i)}">${esc(w)}</button>${v.typed[i] ? ` <button class="is-typed" data-act="ear-untype" data-i="${i}" aria-label="Убрать дописанное: ${esc(v.typed[i])}">${esc(v.typed[i])}</button>` : ''}`).join(' ')}</p>` : ''}
     ${more && !idle && !S.settings.cutSeen ? '<p class="ear-tip">Услышал лишнее? Нажми на слово, чтобы убрать</p>' : ''}
+    ${more && !idle && v.write ? `<form class="ear-add" data-form="ear-add"><input class="type-input" name="w" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="120" placeholder="${earHole(v) < 0 ? 'Допиши в конец' : `Вместо «${esc(words[earHole(v)])}»`}" aria-label="Дописать"><button aria-label="Добавить">${NAV_IC.send}</button></form>` : ''}
     ${idle ? '' : `<div class="ear-row"><button class="ear-mic" data-act="ear" data-key="${key}" aria-label="${v.on ? 'Закончить' : 'Говорить'}">${v.on ? '<i></i>' : MIC}</button>
       <p>${v.on ? 'Нажми, когда закончишь' : v.err ? esc(v.err) : v.said ? 'Добавить' : 'Ответь вслух'}</p>
-      ${more ? `<button class="mx-mute" data-act="ear" data-key="${key}" data-clear="1">Заново</button>` : ''}
+      ${more ? `<button class="mx-mute" data-act="ear-write" aria-expanded="${v.write}">Текстом</button><button class="mx-mute" data-act="ear" data-key="${key}" data-clear="1">Заново</button>` : ''}
       ${key === 'ear' && earHome() === quiz && !v.said && !v.on ? '<button class="mx-mute" data-act="mx-still">Не могу говорить</button>' : ''}</div>`}
   </div>`;
 }
@@ -2105,11 +2116,12 @@ function earPaint(key) {
   if (!el) return;
   el.outerHTML = earView(key);
   const v = earOf(key);
+  if (v.write) $('.ear-add input')?.focus();
   $('[data-act="cq-check"], [data-act="sk-check"]')?.toggleAttribute('disabled', v.on || !earSaid(v));
 }
 // Повторить верную фразу вслух: слова, которых браузер не расслышал, — нечёткие
 const NUMS = /^(zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|\w+teen|\w+ty|hundred|thousand|cero|un[oa]?|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|trece|catorce|quince|veinte|treinta|cien|mil)$/;
-const repText = () => (route()[0] === 'skills' ? skill?.result?.fixed : quiz?.log?.[quiz.log.length - 1]?.better) || '';
+const repText = () => (route()[0] === 'skills' ? skill?.result?.fixed : ((l) => l?.better || l?.again)(quiz?.log?.[quiz.log.length - 1])) || '';
 const repLost = (line, said) => dictCheck(said, line).lost.filter((w) => !(NUMS.test(w) && /\d/.test(said)));
 function repView() {
   const line = repText(), v = earOf('again');
@@ -2412,7 +2424,7 @@ async function checkMix(skip = false) {
       me.checking = true;
       render();
       try {
-        const got = await window.DLANG_AI({ mode: 'check', lang: S.lang, level: stageId(), part: +clamp(flowRec().lv - stageOf(), 0, 0.99).toFixed(2), form: q.form, task: q.task, text: q.text, line: q.line, sample: q.sample, look: q.look, answer: given, voice: loud, alts: loud ? me.ear.alts : [] });
+        const got = await window.DLANG_AI({ mode: 'check', lang: S.lang, level: stageId(), part: +clamp(flowRec().lv - stageOf(), 0, 0.99).toFixed(2), form: q.form, task: q.task, text: q.text, line: q.line, sample: q.sample, look: q.look, answer: given, voice: loud, alts: loud ? me.ear.alts : [], typed: loud ? earTyped(me.ear) : [] });
         if (quiz !== me || quizQ() !== q) return;
         const known = { right: 1, slip: 0.5, wrong: 0 }[got?.verdict];
         if (known === undefined) throw new Error('empty');
@@ -2428,7 +2440,7 @@ async function checkMix(skip = false) {
     }
   }
   me.answered = true;
-  me.log = [...me.log, { topicId: '', text: q.text || q.line || q.task, given, right: q.right || better || q.sample || q.line, ok: v >= 1, v, better, note, lost, sound, q }].slice(-3);
+  me.log = [...me.log, { topicId: '', text: q.text || q.line || q.task, given, right: q.right || better || q.sample || q.line, ok: v >= 1, v, better, note, lost, sound, again: loud && !skip && earTyped(me.ear).length ? given : '', q }].slice(-3);
   mixGrade(q, v, q.right || better || q.sample || q.line);
   sfx(v > 0 ? 'ok' : 'bad');
   if (route()[1] === 'quiz') { render(); $('.mx-acts')?.scrollIntoView({ block: 'end', behavior: 'smooth' }); }
@@ -2723,7 +2735,9 @@ const actions = {
   'mx-mute': () => { window.speechSynthesis?.cancel(); quiz.mute = true; quiz.only = ''; quiz.qs[quiz.i] = flowNext(); render(); mixEnter(); },
   'mx-still': () => { earDrop(); quiz.still = true; quiz.only = ''; quiz.ear = null; quiz.qs[quiz.i] = flowNext(); render(); mixEnter(); },
   ear: (el) => earTap(el.dataset.key, !!el.dataset.clear),
-  'ear-cut': (el) => { const v = earOf('ear'), i = +el.dataset.i; v.cut.has(i) ? v.cut.delete(i) : v.cut.add(i); if (!S.settings.cutSeen) { S.settings.cutSeen = 1; save(); } earPaint('ear'); $(`[data-act="ear-cut"][data-i="${i}"]`)?.focus({ preventScroll: true }); },
+  'ear-cut': (el) => { const v = earOf('ear'), i = +el.dataset.i; if (v.cut.has(i)) v.cut.delete(i); else { v.cut.add(i); v.last = i; } if (!S.settings.cutSeen) { S.settings.cutSeen = 1; save(); } earPaint('ear'); $(`[data-act="ear-cut"][data-i="${i}"]`)?.focus({ preventScroll: true }); },
+  'ear-write': () => { const v = earOf('ear'); v.write = !v.write; earPaint('ear'); },
+  'ear-untype': (el) => { delete earOf('ear').typed[+el.dataset.i]; earPaint('ear'); },
   'rep-play': () => { earDrop(); earPaint('again'); window.speechSynthesis?.cancel(); tts(repText()); },
   'mx-skip': () => checkMix(true),
   'run-start': () => startQuiz('run'),
@@ -2839,6 +2853,7 @@ document.addEventListener('submit', (e) => {
   e.preventDefault();
   if (form.dataset.form === 'word') return saveWordForm(form);
   if (form.dataset.form === 'type') checkAnswer();
+  if (form.dataset.form === 'ear-add') return earAdd(form.w.value);
   if (form.dataset.form === 'ask') { const q = form.q.value.trim(); if (!q) return form.q.focus(); form.q.value = ''; openTalk({ ask: q, material: '' }); }
   if (form.dataset.form === 'talk') { const q = form.q.value; if (talk?.busy || !q.trim()) return; form.q.value = ''; sendAsk(q); }
 });
