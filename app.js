@@ -157,6 +157,8 @@ function learnFrom(list) {
   const fresh = shuffle(freshOf(list)).slice(0, LESSON_SIZE);
   if (fresh.length) return startLesson({ newIds: fresh, reviewIds: shuffle(dueIds()).slice(0, 4) });
   if (!list.length) return toast('Здесь пока нет слов');
+  const near = learningWords(list).map((w) => w.id);
+  if (near.length) return startConsolidate(near);
   toast('Новых слов здесь не осталось — повторим выученные');
   startLesson({ reviewIds: shuffle(list.map((w) => w.id)).slice(0, 15), practice: true });
 }
@@ -189,7 +191,7 @@ function grade(id, ok, force = false) {
     if (r.due <= t || force) { r.s = Math.min(INTERVALS.length - 1, r.s + 1); r.due = t + jitter(INTERVALS[r.s]); }
   } else {
     r.bad = (r.bad || 0) + 1;
-    r.s = Math.max(1, r.s - (force ? 1 : 2));
+    r.s = Math.max(1, r.s - (force === 'drill' ? 0 : force ? 1 : 2));   // в закреплении слово просто спросят ещё раз
     r.due = t + 1;
   }
   if (r.s >= LEARNED && !r.la) r.la = t;
@@ -543,14 +545,11 @@ function roadView() {
 }
 function levelSheet() {
   const parts = levelParts(), n = stageOf(), sum = proofSum();
-  const left = {
-    words: parts.words && Math.max(0, Math.ceil(parts.words.all * WORDS_GOAL) - parts.words.done), theory: parts.theory && parts.theory.all - parts.theory.done,
-  };
-  const row = (k, text, href) => `<a class="lv-row rm-${k}" href="${href}" data-act="sheet-go" data-to="${href}"><b>${PART_NAME[k]}</b><span>${text}</span><div class="progress"><i style="width:${(parts[k].v * 100).toFixed(1)}%"></i></div></a>`;
+  const row = (k, href, bar) => `<a class="lv-row rm-${k}" href="${href}" data-act="sheet-go" data-to="${href}"><b>${PART_NAME[k]}</b><span>${parts[k].done} из ${parts[k].all}</span>${bar}</a>`;
   openSheet(`<div class="lv"><h2>${stageId()}${n < 6 ? ` → ${nextId()}` : ''}</h2>
     <a class="lv-row rm-practice" href="#/skills" data-act="sheet-go" data-to="#/skills"><b>Практика</b><span>${String(sum).replace('.', ',')} из ${PROOF_OK}</span>${stripView()}<small>Нужно ${PROOF_OK} верных из последних ${PROOF}</small></a>
-    ${parts.words ? row('words', left.words ? `ещё ${words(left.words)}` : 'готово', '#/cats') : ''}
-    ${parts.theory ? row('theory', left.theory ? `ещё ${left.theory} ${plural(left.theory, 'тема', 'темы', 'тем')}` : 'готово', '#/theory') : ''}
+    ${parts.words ? row('words', '#/cats', segBar(counts(levelWords(stageId())))) : ''}
+    ${parts.theory ? row('theory', '#/theory', `<div class="progress"><i style="width:${pctOf(parts.theory.done, parts.theory.all)}%"></i></div>`) : ''}
     ${historyChart()}
     <div class="lv-pick"><span>Мой уровень</span><div class="seg-row">${FLOW_LEVELS.slice(0, Math.max(4, n)).map((id, i) => `<button class="${i + 1 === n ? 'on' : ''}" data-act="set-stage" data-n="${i + 1}">${id}</button>`).join('')}</div></div>
   </div>`);
@@ -593,29 +592,58 @@ function renderOnboarding() {
 }
 
 // ---------- уровни слов ----------
-function levelCard(key, title, tag, list) {
-  const c = counts(list), done = c.learned + c.learning;
-  return `<button class="wl ${key === (S.lang === 'ru' ? LP().level : stageId()) ? 'is-mine' : ''}" data-act="learn-level" data-lv="${key}"><b>${tag}</b><span>${title}</span><small>${done} из ${c.total}</small><div class="progress"><i style="width:${pctOf(done, c.total)}%"></i></div></button>`;
+// Счёт везде один: выучено — только закреплённые; начатые идут отдельно, светлой частью полосы
+const pctOf2 = (c) => [pctOf(c.learned, c.total), pctOf(c.learned + c.learning, c.total)];
+const segBar = (c, cls = 'progress') => `<div class="${cls} is-seg"><i style="width:${(c.learned / c.total) * 100}%"></i><i style="width:${(c.learning / c.total) * 100}%"></i></div>`;
+const ring = (c) => { const [a, b] = pctOf2(c); return `<span class="ct-ring" style="--p:${a};--q:${b}"><b>${a}%</b></span>`; };
+function levelTable() {
+  const row = (key, tag) => { const list = levelWords(key), c = counts(list); return list.length ? `<button class="wt-row ${key === 'mine' ? 'is-own' : ''} ${key === (S.lang === 'ru' ? LP().level : stageId()) ? 'is-mine' : ''}" data-act="learn-level" data-lv="${key}" aria-label="Учить: ${tag}. Выучено ${c.learned} из ${c.total}, закрепляю ${c.learning}, впереди ${c.new}"><b>${tag}</b><span><strong>${c.learned}</strong> из ${c.total}</span><span>${c.learning}</span><span>${c.new}</span>${segBar(c)}</button>` : ''; };
+  const c = counts();
+  return `<div class="wt ${S.lang === 'ru' ? 'is-long' : ''} ${wv.q ? 'hidden' : ''}" id="word-levels">
+    <div class="wt-head"><span></span><div><b>${c.learned}</b><small>выучено</small></div><button data-act="fix-all" ${c.learning ? '' : 'disabled'}><b>${c.learning}</b><small>закрепляю</small></button><div><b>${c.new}</b><small>впереди</small></div></div>
+    ${LANGS[S.lang].levels.map((lv) => row(lv, S.lang === 'ru' ? levelName(lv) : lv)).join('')}${row('mine', 'Свои')}</div>`;
 }
 // ---------- закрепление ----------
 // изучаю = ступени 1–3; три верных ответа в «Закрепить» → ступень 4 = изучено
-const learningWords = () => D().words.filter((w) => status(w.id) === 'learning');
+const learningWords = (list = D().words) => list.filter((w) => status(w.id) === 'learning');
+// На главной — слова своего уровня; у русского уровня нет, там все
+const levelNear = () => learningWords(S.lang === 'ru' ? undefined : levelWords(stageId()));
+const homeNear = () => { const l = levelNear(); return l.length ? l : learningWords(); };
 const strength = (id) => clamp((rec(id)?.s || 1) - 1, 0, 3);
 const statusMark = (id) => { const st = status(id); return st === 'new' ? '' : st === 'learning' ? `<span class="st-mark">${dots(id)}</span>` : `<span class="st-pill st-${st}">${st === 'learned' ? '✓ ' : ''}${STATUS_NAME[st]}</span>`; };
 const dots = (id) => { const n = strength(id); return `<span class="dots">${[0, 1, 2].map((i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span>`; };
-function consolidateType(id) {
-  const n = strength(id);
+function consolidateType(id, n = strength(id)) {
   if (n >= 2) return fit(pick(['type', 'gap']), id, 'type');   // последний шаг — вспомнить и написать самому
   return fit(pick(n === 1 ? ['reverse', 'listen', 'gap', 'sbuild'] : ['choice', 'reverse', 'listen', 'sbuild']), id);
 }
-function startConsolidate(pool) {
-  const list = (pool || learningWords().map((w) => w.id)).filter((id) => status(id) === 'learning');
-  if (!list.length) return toast('Нечего закреплять — все слова уже изучены');
-  const t = today(), all = LP().words;
-  // сначала те, что пора повторить, потом самые близкие к закреплению
-  const ids = shuffle(list.slice()).sort((a, b) => (all[a].due <= t ? 0 : 1) - (all[b].due <= t ? 0 : 1) || strength(b) - strength(a)).slice(0, 12);
-  lesson = { back: location.hash && location.hash !== '#/lesson' ? location.hash : '#/learn', consolidate: true, steps: shuffle(ids.map((id) => ({ t: consolidateType(id), id }))), i: 0, newIds: [], graded: new Set(), retries: {}, correct: 0, total: 0, xp: 0, combo: 0, best: 0, answered: null, sel: null, start: Date.now() };
+// План закрепления: слово доводится до «Выучено» за одно занятие. Первыми идут те, кому осталось меньше,
+// а повторы одного слова разнесены между другими. Всего около 20 заданий.
+const DRILL_MISS = 3;
+function drillPlan(list) {
+  const all = LP().words, need = (id) => 3 - strength(id), take = [];
+  let room = 20;
+  for (const id of shuffle(list.slice()).sort((a, b) => strength(b) - strength(a) || all[a].due - all[b].due)) {
+    if (take.length >= 12 || (take.length >= 5 && need(id) > room)) break;
+    take.push(id); room -= need(id);
+  }
+  const left = new Map(take.map((id) => [id, need(id)])), out = [];
+  while (left.size) {
+    const rest = [...left], near = out.slice(-2).map((x) => x.id), apart = rest.filter(([id]) => !near.includes(id)), pool = apart.length ? apart : rest;
+    const most = Math.max(...pool.map((x) => x[1])), [id, n] = pick(pool.filter((x) => x[1] === most));
+    out.push({ id, n: 3 - n });
+    if (n === 1) left.delete(id); else left.set(id, n - 1);
+  }
+  return { steps: out, size: take.length };
+}
+function startDrill(list, { kind, back, make }) {
+  const pool = list.filter((id) => status(id) === 'learning');
+  if (!pool.length) return toast('Нечего закреплять — всё уже выучено');
+  const plan = drillPlan(pool);
+  lesson = { back, kind, consolidate: true, drill: { size: plan.size, again: () => startDrill(pool, { kind, back, make }) }, pool, steps: plan.steps.map(({ id, n }) => make(id, n)), i: 0, newIds: [], graded: new Set(), retries: {}, correct: 0, total: 0, xp: 0, combo: 0, best: 0, answered: null, sel: null, start: Date.now() };
   go('#/lesson');
+}
+function startConsolidate(pool) {
+  startDrill(pool || learningWords().map((w) => w.id), { back: location.hash && location.hash !== '#/lesson' ? location.hash : '#/learn', make: (id, n) => ({ t: consolidateType(id, n), id }) });
 }
 function consolidateCard(list = learningWords(), act = 'consolidate', kind = 'word') {
   if (!list.length) return '';
@@ -632,7 +660,7 @@ function consolidateCard(list = learningWords(), act = 'consolidate', kind = 'wo
 
 function renderLearn() {
   const native = S.lang === 'ru', id = native ? '' : stageId(), parts = levelParts();
-  const c = counts(), learnN = learningWords().length, due = dueIds().length, day = dayStat().n, goal = LP().daily;
+  const c = counts(), near = levelNear(), toFix = homeNear().length, due = dueIds().length, day = dayStat().n, goal = LP().daily;
   const own = native ? { done: c.learned, all: c.total } : parts.words || { done: c.learned, all: c.total };
   const course = theoryLevel(), pool = runPool(), next = course?.topics.find((x) => topicState(x.id) === 'new');
   const notes = D().theory || [], read = notes.filter((x) => theoryRead()[x.id]).length;
@@ -642,9 +670,9 @@ function renderLearn() {
     <div class="tls-box"><section class="tls">
       <article class="tl tl-words rm-words">
         <h2><a data-grow href="#/cats">Слова ${id}</a></h2>${sign('words')}
-        <p class="tl-num"><strong>${own.done}</strong><span>из ${own.all}</span></p>
+        <p class="tl-num"><strong>${own.done}</strong><span>из ${own.all}${near.length ? `<br>${near.length} закрепляю` : ''}</span></p>
         <div class="tl-day" role="img" aria-label="Сегодня ${day} из ${goal}"><span>Сегодня ${day} из ${goal}</span><div class="progress"><i style="width:${clamp(day / goal, 0, 1) * 100}%"></i></div></div>
-        <div class="tl-acts"><button class="tl-btn" data-act="learn-main">Учить новые</button>${learnN ? `<button class="tl-btn is-light" data-act="consolidate">Закрепить <b>${learnN}</b></button>` : ''}${due ? `<button class="tl-btn is-light" data-act="review-due">Повторить <b>${due}</b></button>` : ''}</div>
+        <div class="tl-acts"><button class="tl-btn" data-act="learn-main">Учить новые</button>${toFix ? `<button class="tl-btn is-light" data-act="consolidate">Закрепить <b>${toFix}</b></button>` : ''}${due ? `<button class="tl-btn is-light" data-act="review-due">Повторить <b>${due}</b></button>` : ''}</div>
       </article>
       <article class="tl rm-theory"><h2><a data-grow href="#/theory">Теория ${course ? course.id : ''}</a></h2>${sign('theory')}
         <p class="tl-num"><strong>${th[0]}</strong><span>${th[1]}</span></p>${thBtn}</article>
@@ -665,21 +693,15 @@ function catList() {
 const catColor = (id) => UNIT_COLORS[Math.max(0, catList().findIndex(([c]) => c.id === id)) % UNIT_COLORS.length];
 function renderCats(arg) {
   if (arg && D().catMap.has(arg)) return renderCat(arg);
-  const c = counts();
   return `<header class="page-head"><h1>Слова</h1><button class="btn btn-blue btn-sm" data-act="add-word">${IC.plus}<span>Своё слово</span></button></header>
-    <div class="dict-stats">
-      <div><b class="c-green">${c.learned}</b><small>выучено</small></div>
-      <div><b class="c-orange">${c.learning}</b><small>закрепляю</small></div>
-      <div><b>${c.new}</b><small>впереди</small></div>
-    </div>
-    <div class="wls ${wv.q ? 'hidden' : ''}" id="word-levels">${LANGS[S.lang].levels.map((lv) => levelCard(lv, levelName(lv), lv, levelWords(lv))).join('')}${levelWords('mine').length ? levelCard('mine', 'Мои слова', 'Свои', levelWords('mine')) : ''}</div>
+    ${levelTable()}
     <div class="search">${IC.search}<input id="wsearch" type="search" placeholder="Найти слово или перевод" value="${esc(wv.q)}"></div>
     <div id="wlist" class="word-list">${wv.q ? listHTML() : ''}</div>
     <div class="cat-grid ${wv.q ? 'hidden' : ''}" id="cat-tiles">${catList().map(([c, ws], i) => {
-      const cn = counts(ws), done = cn.learned + cn.learning, pct = Math.round((done / cn.total) * 100);
+      const cn = counts(ws);
       return `<a class="cat-tile u-${UNIT_COLORS[i % UNIT_COLORS.length]}" href="#/cats/${c.id}">
-        <span class="ct-ring" style="--p:${pct}"><b>${pct}%</b></span>
-        <span class="ct-txt"><b>${esc(c.name)}</b><small>${done} из ${cn.total}</small></span>
+        ${ring(cn)}
+        <span class="ct-txt"><b>${esc(c.name)}</b><small>${cn.learned} из ${cn.total}</small></span>
       </a>`;
     }).join('')}</div>`;
 }
@@ -688,8 +710,8 @@ function renderCat(id) {
   const sorted = list.slice().sort((a, b) => LEVELS.indexOf(a.lvl) - LEVELS.indexOf(b.lvl));
   return `<header class="page-head"><a class="icon-btn" href="#/cats" aria-label="Назад">${IC.back}</a><h1 class="grow">${esc(c.name)}</h1></header>
     <section class="cat-hero u-${catColor(id)}">
-      <div class="ch-nums"><b>${cn.learned}</b><span>из ${words(cn.total)} выучено${cn.learning ? ` · ${cn.learning} закрепляю` : ''}</span></div>
-      <div class="lc-bar"><i style="width:${(done / cn.total) * 100}%"></i></div>
+      <div class="ch-nums"><b>${cn.learned}</b><span>из ${cn.total} выучено${cn.learning ? ` · ${cn.learning} закрепляю` : ''}</span></div>
+      ${segBar(cn, 'lc-bar')}
       <div class="ch-actions">
         <button class="btn btn-white" data-act="cat-learn" data-cat="${esc(id)}" ${cn.new ? '' : 'disabled'}>Учить новые</button>
         <button class="btn btn-white" data-act="cat-quiz" data-cat="${esc(id)}" ${done ? '' : 'disabled'}>Квиз по выученным</button>
@@ -749,7 +771,7 @@ function renderLesson() {
       <header class="lesson-top">
         <button class="icon-btn" data-act="quit" aria-label="Выйти">${IC.close}</button>
         <div class="progress"><i style="width:${Math.max(3, (lesson.i / lesson.steps.length) * 100)}%"></i></div>
-        <span class="counter">${lesson.newIds.length ? `+${lesson.newIds.filter((id) => status(id) !== 'new').length}` : ''}</span>
+        <span class="counter">${lesson.drill ? `${lesson.mastered || 0} из ${lesson.drill.size}` : lesson.newIds.length ? `+${lesson.newIds.filter((id) => status(id) !== 'new').length}` : ''}</span>
         ${askBtn()}
       </header>
       <section class="lesson-body">${body}</section>
@@ -890,16 +912,24 @@ function answer(ok, extra = {}) {
     lesson.xp += 2; addXP(2);
   } else {
     lesson.combo = 0;
-    if ((lesson.retries[id] || 0) < 2) {
+    if (lesson.drill) {
+      const n = (lesson.retries[id] = (lesson.retries[id] || 0) + 1), ahead = lesson.i + 1;
+      if (n >= DRILL_MISS) lesson.steps = lesson.steps.filter((x, i) => i < ahead || x.id !== id);   // пока не даётся — вернётся в следующий раз
+      else {
+        let at = Math.min(lesson.i + 3, lesson.steps.length);
+        while (at < lesson.steps.length && (lesson.steps[at].id === id || (at > ahead && lesson.steps[at - 1].id === id))) at++;
+        lesson.steps.splice(at, 0, { t: st.t, id, ...(st.verb && { verb: true }), ...(st.phrase && { phrase: true }) });
+      }
+    } else if ((lesson.retries[id] || 0) < 2) {
       lesson.retries[id] = (lesson.retries[id] || 0) + 1;
       lesson.steps.splice(Math.min(lesson.i + 3, lesson.steps.length), 0, st.verb ? { t: 'vforms', id, verb: true } : st.phrase ? { t: 'preverse', id, phrase: true } : { t: 'choice', id });
     }
   }
-  if (!lesson.graded.has(id)) {
+  if (lesson.drill || !lesson.graded.has(id)) {
     lesson.graded.add(id);
     if (!lesson.newIds.includes(id)) {
       const was = status(id);
-      grade(id, ok, lesson.consolidate);
+      grade(id, ok, lesson.drill ? 'drill' : lesson.consolidate);
       if (lesson.consolidate && ok && was !== 'learned' && status(id) === 'learned') {
         lesson.mastered = (lesson.mastered || 0) + 1;
         lesson.answered.note = 'Закреплено! Теперь это в «Выучено» ✓';
@@ -1328,7 +1358,7 @@ function renderPhrases(arg) {
     return `<header class="page-head"><a class="icon-btn" href="#/phrases" aria-label="Назад">${IC.back}</a><h1 class="grow">${esc(c.name)}</h1></header>
       <section class="cat-hero u-${color}">
         <div class="ch-nums"><b>${cn.learned}</b><span>из ${count(cn.total, 'phrase')} выучено${cn.learning ? ` · ${cn.learning} закрепляю` : ''}</span></div>
-        <div class="lc-bar"><i style="width:${(done / cn.total) * 100}%"></i></div>
+        ${segBar(cn, 'lc-bar')}
         <div class="ch-actions two">
           <button class="btn btn-white" data-act="ph-learn" data-cat="${esc(arg)}" ${cn.new ? '' : 'disabled'}>Учить новые</button>
           <button class="btn btn-white" data-act="ph-review" data-cat="${esc(arg)}" ${done ? '' : 'disabled'}>Повторить</button>
@@ -1349,10 +1379,10 @@ function renderPhrases(arg) {
       <button class="btn btn-blue" data-act="ph-review" ${cn.learned + cn.learning ? '' : 'disabled'}>${due ? `Повторить · ${due}` : 'Прогнать выученные'}</button>
     </div>
     <div class="cat-grid">${db.phCats.map((c, i) => {
-      const list = db.phrases.filter((x) => x.cat === c.id), k = phraseCounts(list), done = k.learned + k.learning, pct = Math.round((done / k.total) * 100);
+      const k = phraseCounts(db.phrases.filter((x) => x.cat === c.id));
       return `<a class="cat-tile u-${UNIT_COLORS[i % UNIT_COLORS.length]}" href="#/phrases/${c.id}">
-        <span class="ct-ring" style="--p:${pct}"><b>${pct}%</b></span>
-        <span class="ct-txt"><b>${esc(c.name)}</b><small>${done} из ${k.total}</small></span></a>`;
+        ${ring(k)}
+        <span class="ct-txt"><b>${esc(c.name)}</b><small>${k.learned} из ${k.total}</small></span></a>`;
     }).join('')}</div>`;
 }
 
@@ -1470,18 +1500,19 @@ function renderLessonEnd() {
   const secs = Math.round((Date.now() - lesson.start) / 1000);
   const time = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`;
   const learnedNow = lesson.newIds.filter((id) => status(id) !== 'new').length;
+  const left = lesson.drill ? lesson.pool.filter((id) => status(id) === 'learning').length : 0;
   app.innerHTML = `
     <main class="lesson-end">
       <div class="end-hero">${sign('talk')}</div>
       <h1>${acc >= 90 ? 'Урок пройден идеально!' : acc >= 70 ? 'Урок пройден!' : 'Хорошая тренировка!'}</h1>
-      <p class="end-sub">${lesson.consolidate ? `Осталось закрепить: ${count(lesson.kind === 'phrase' ? D().phrases.filter((x) => status(x.id) === 'learning').length : lesson.kind === 'verb' ? D().verbs.filter((x) => status(x.id) === 'learning').length : learningWords().length, lesson.kind || 'word')}` : lesson.kind ? `Теперь закрепи ${lesson.kind === 'phrase' ? 'их' : 'эти глаголы'} — кнопка «Закрепить» на странице ${lesson.kind === 'phrase' ? 'фраз' : 'глаголов'}` : `Начато сегодня: ${count(dayStat().n)}`}</p>
+      <p class="end-sub">${lesson.drill && !left ? 'Всё закреплено' : lesson.consolidate ? `Осталось закрепить: ${count(lesson.drill ? left : lesson.kind === 'phrase' ? D().phrases.filter((x) => status(x.id) === 'learning').length : lesson.kind === 'verb' ? D().verbs.filter((x) => status(x.id) === 'learning').length : learningWords().length, lesson.kind || 'word')}` : lesson.kind ? `Теперь закрепи ${lesson.kind === 'phrase' ? 'их' : 'эти глаголы'} — кнопка «Закрепить» на странице ${lesson.kind === 'phrase' ? 'фраз' : 'глаголов'}` : `Начато сегодня: ${count(dayStat().n)}`}</p>
       <div class="end-stats">
         ${lesson.consolidate ? `<div class="end-stat yellow"><small>Закреплено</small><b>+${lesson.mastered || 0}</b></div>` : `<div class="end-stat yellow"><small>Новых ${NOUN[lesson.kind || 'word'][2]}</small><b>+${learnedNow}</b></div>`}
         <div class="end-stat green"><small>${acc >= 90 ? 'Отлично' : 'Точность'}</small><b>${IC.check}${acc}%</b></div>
         <div class="end-stat blue"><small>Время</small><b>${time}</b></div>
       </div>
       <footer class="end-foot">
-        <button class="btn btn-green btn-wide" data-act="end-next">Дальше</button>
+        ${left ? '<button class="btn btn-ghost" data-act="end-next">Хватит</button><button class="btn btn-green btn-wide" data-act="end-more">Закрепить ещё</button>' : '<button class="btn btn-green btn-wide" data-act="end-next">Дальше</button>'}
       </footer>
     </main>`;
 }
@@ -1643,7 +1674,7 @@ function renderProfile() {
     <h2 class="h2">Статистика</h2>
     <section class="stat-grid">
       <div class="stat-box"><div><b>${c.learned}</b><small>выучено из ${c.total}</small></div></div>
-      <div class="stat-box"><div><b>${c.new}</b><small>осталось</small></div></div>
+      <div class="stat-box"><div><b>${c.learning}</b><small>закрепляю</small></div></div>
       <div class="stat-box"><div><b>+${dayStat().n}</b><small>сегодня</small></div></div>
       <div class="stat-box"><div><b>+${week}</b><small>за 7 дней</small></div></div>
     </section>
@@ -2689,14 +2720,15 @@ const actions = {
   'say-ex': (el) => speak(anyWord(el.dataset.id), true),
   'say-slow': (el) => { const s = S.settings.slow; S.settings.slow = true; speak(anyWord(el.dataset.id)); S.settings.slow = s; },
   'learn-main': learnMain,
-  consolidate: () => startConsolidate(),
+  consolidate: () => startConsolidate(homeNear().map((w) => w.id)),
+  'fix-all': () => startConsolidate(),
   'ph-consolidate': () => {
-    const ids = D().phrases.filter((x) => status(x.id) === 'learning').map((x) => x.id).sort((a, b) => strength(b) - strength(a));
-    startPhraseLesson([], shuffle(ids.slice(0, 10)), '#/phrases');
+    const ids = D().phrases.filter((x) => status(x.id) === 'learning').map((x) => x.id);
+    startDrill(ids, { kind: 'phrase', back: '#/phrases', make: (id, n) => ({ t: n >= 2 ? 'pbuild' : pick(['pbuild', 'preverse']), id, phrase: true }) });
   },
   'verbs-consolidate': () => {
-    const ids = D().verbs.filter((v) => status(v.id) === 'learning').map((v) => v.id).sort((a, b) => strength(b) - strength(a));
-    startVerbLesson([], shuffle(ids.slice(0, 10)));
+    const ids = D().verbs.filter((v) => status(v.id) === 'learning').map((v) => v.id);
+    startDrill(ids, { kind: 'verb', back: '#/verbs', make: (id) => ({ t: 'vforms', id, verb: true }) });
   },
   'learn-level': (el) => learnFrom(levelWords(el.dataset.lv)),
   'cat-learn': (el) => learnFrom(D().words.filter((w) => w.cat === el.dataset.cat)),
@@ -2788,6 +2820,7 @@ const actions = {
   'cards-again': () => startCards(cards.again, 'again', cards.back),
   'cards-exit': () => { const back = cards?.back || '#/cats'; cards = null; go(back); },
   quit: () => { if (lesson.total && !confirm('Закончить урок? Пройденное сохранится.')) return; const back = lesson.back; lesson = null; go(back); },
+  'end-more': () => lesson.drill.again(),
   'end-next': () => { const back = lesson.back; lesson = null; go(back); },
   'intro-next': () => { introduce(step().id); lesson.xp += 3; addXP(3); save(); nextStep(); },
   'intro-known': () => { const id = step().id; markKnown(id); dropFromLesson(id); },
