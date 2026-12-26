@@ -533,11 +533,11 @@ function levelParts() {
 }
 const levelShare = () => { if (S.lang !== 'ru') return proofShare(); const p = Object.values(levelParts()); return p.reduce((a, x) => a + x.v, 0) / p.length; };
 const PART_NAME = { words: 'Слова', theory: 'Теория' };
-let roadSeen = null;   // сколько ответов полосы уже показано: новые проявляются по одному
+let roadNew = Infinity;   // сколько ответов ленты ещё не показано на главной: они проявляются по одному
 function roadView() {
   return `<section class="rd">
     <button class="rd-now" data-act="level-sheet" aria-label="Мой уровень ${stageId()}">${stageId()}</button>
-    <button class="rd-way" data-act="level-sheet">${stripView('', Math.min(roadSeen ?? 0, PROOF))}<p>${Math.floor(proofShare() * 100)} %</p></button>
+    <button class="rd-way" data-act="level-sheet">${stripView('', Math.min(roadNew, PROOF))}<p>${Math.floor(proofShare() * 100)} %</p></button>
     <span class="rd-next" aria-hidden="true">${nextId()}</span>
   </section>`;
 }
@@ -653,7 +653,7 @@ function renderLearn() {
     </section></div>
     ${skillAi() ? `<form class="askbar" data-form="ask">${sign('talk')}<input name="q" autocomplete="off" placeholder="Что непонятно?" aria-label="Вопрос помощнику"><button aria-label="Спросить">${NAV_IC.send}</button>${(LP().talks || []).length ? `<button type="button" class="askbar-old" data-act="talks">Разборы</button>` : ''}</form>` : ''}`;
 }
-afterRender.learn = () => { roadSeen = strip().length; };
+afterRender.learn = () => { roadNew = 0; };
 // пачка заданий готовится, пока человек выбирает, с чего начать
 afterRender.skills = () => { if (S.lang !== 'ru' && !quiz && route()[1] !== 'go' && !flowRec().queue.some((t) => t.st === stageOf() && mixValid(t))) mixFetch(); };
 
@@ -2275,13 +2275,18 @@ const FORMS = {
 };
 const SPOKEN = new Set(['retell', 'reply', 'say', 'ask', 'define']), HEARD = new Set(['hear', 'dict', 'retell']), PICKED = new Set(['hear', 'sense']);
 const LEAD = { dict: 'Запиши, что слышишь', fix: 'Найди ошибку и напиши верно', define: 'Объясни вслух, не называя само слово', thought: 'Передай эту мысль' };
-// Переход на следующий уровень: 36 верных из последних 40. «Почти» — половина ответа.
-const PROOF = 40, PROOF_OK = 36;
-const strip = () => (flowRec().strip ||= []);
+// Переход на следующий уровень: 27 верных из последних 30. «Почти» — половина ответа.
+const PROOF = 30, PROOF_OK = 27;
+const strip = () => { const r = flowRec(); return (r.strip = (r.strip || []).slice(-PROOF)); };
 const proofSum = () => strip().reduce((a, v) => a + v, 0);
 const proofShare = () => clamp(proofSum() / PROOF_OK, 0, 1);
 const canHear = () => !!window.speechSynthesis && !quiz?.mute;
-const stripView = (cls = '', from = PROOF) => { const s = strip(); return `<div class="st40 ${cls}" role="img" aria-label="До ${nextId()}: ${Math.floor(proofShare() * 100)} %">${Array.from({ length: PROOF }, (_, i) => `<i${s[i] === undefined ? '' : ` class="${s[i] >= 1 ? 'ok' : s[i] > 0 ? 'slip' : 'miss'}${i >= from ? ' new' : ''}" style="--d:${Math.max(0, i - from) * 18}ms"`}></i>`).join('')}</div>`; };
+// Лента последних ответов: новый въезжает справа, самый старый уходит влево. fresh — сколько ответов проявить (главная), slide — сдвинуть ленту на один (сразу после ответа)
+const stripTone = (v) => (v >= 1 ? 'ok' : v > 0 ? 'slip' : 'miss');
+const stripView = (cls = '', fresh = 0, slide = false) => {
+  const s = strip(), off = PROOF - s.length, first = PROOF - fresh;
+  return `<div class="tape ${cls} ${slide ? 'is-slide' : ''}" role="img" aria-label="До ${nextId()}: ${Math.floor(proofShare() * 100)} %">${slide && quiz.gone !== undefined ? `<i class="gone ${stripTone(quiz.gone)}"></i>` : ''}${Array.from({ length: PROOF }, (_, i) => `<i${i < off ? '' : ` class="${stripTone(s[i - off])}${i >= first ? ' new' : ''}" style="--d:${Math.max(0, i - Math.max(off, first)) * 18}ms"`}></i>`).join('')}</div>`;
+};
 
 const has = (x) => typeof x === 'string' && !!x.trim();
 function mixValid(t) {
@@ -2376,8 +2381,9 @@ function dictCheck(given, line) {
 
 const TITLE = { 1: 'Верно', 0.5: 'Почти', 0: 'Неверно' };
 function mixTop() {
-  const r = flowRec();
-  return `<div class="cq-top"><button class="icon-btn" data-act="cq-quit" aria-label="Закончить">${IC.close}</button>${quiz.only ? `<b class="grow">${FORMS[quiz.only][0]}</b>` : `${stripView('is-thin', quiz.answered ? strip().length - 1 : PROOF)}<b>${r.run > 1 ? `${r.run} подряд` : stageId()}</b>`}${quizQ().wait ? '' : askBtn()}</div>`;
+  const r = flowRec(), slide = !!quiz.slide;
+  quiz.slide = false;
+  return `<div class="cq-top"><button class="icon-btn" data-act="cq-quit" aria-label="Закончить">${IC.close}</button>${quiz.only ? `<b class="grow">${FORMS[quiz.only][0]}</b>` : `${stripView('is-thin', 0, slide)}<b>${r.run > 1 ? `${r.run} подряд` : stageId()}</b>`}${quizQ().wait ? '' : askBtn()}</div>`;
 }
 function renderMix() {
   const q = quizQ(), done = quiz.answered, last = quiz.log[quiz.log.length - 1], wait = quiz.checking, k = q.form;
@@ -2454,7 +2460,7 @@ function mixGrade(q, v, right) {
   if (v < 1) { r.miss.unshift(`${(q.text || q.line || q.task).slice(0, 90)} = ${String(right).slice(0, 90)}`); r.miss = r.miss.slice(0, 8); }
   const f = (r.forms[q.form] ||= { n: 0, last: [] });
   f.n++; f.last = [...f.last, v].slice(-10);
-  if (!quiz.only) { r.strip = [...strip(), v].slice(-PROOF); quiz.up = proofSum() >= PROOF_OK && st < 6; }
+  if (!quiz.only) { const all = [...strip(), v]; quiz.gone = all.length > PROOF ? all[0] : undefined; quiz.slide = true; roadNew++; r.strip = all.slice(-PROOF); quiz.up = proofSum() >= PROOF_OK && st < 6; }
   for (const id of new Set([FORMS[q.form][1], ...(SPOKEN.has(q.form) ? ['speak'] : [])])) { const sk = skillsRec()[id]; sk.lv = lvClamp(sk.lv + (v >= 1 ? 0.03 : v ? 0 : -0.04)); sk.n++; }
   r.seen = [...r.seen, mixSeen(q)].slice(-80);
   skillStamp();
@@ -2462,7 +2468,7 @@ function mixGrade(q, v, right) {
 function levelUp() {
   const n = stageOf() + 1;
   setStage(n);
-  roadSeen = null;
+  roadNew = Infinity;
   openSheet(`<div class="up"><strong>${stageId()}</strong><h2>Новый уровень</h2><button class="btn btn-green btn-wide" data-act="close-sheet">Дальше</button></div>`);
   sfx('done');
 }
@@ -2743,7 +2749,7 @@ const actions = {
   'run-start': () => startQuiz('run'),
   'level-sheet': levelSheet,
   'sheet-go': (el) => { closeSheet(); go(el.dataset.to); },
-  'set-stage': (el) => { const n = +el.dataset.n; if (n === stageOf()) return; setStage(n); roadSeen = null; closeSheet(); render(); },
+  'set-stage': (el) => { const n = +el.dataset.n; if (n === stageOf()) return; setStage(n); roadNew = Infinity; closeSheet(); render(); },
   'ask-here': () => openTalk({}),
   'ask-why': () => openTalk({ ask: 'Разбери мою ошибку', title: quiz && route()[1] === 'quiz' ? quizQ()?.text : anyWord(step()?.id)?.w }),
   'ask-mistake': (el) => { const x = quiz.log[+el.dataset.i]; openTalk({ ask: 'Разбери мою ошибку', title: x.text, material: questionText(x.q, x) }); },
